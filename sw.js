@@ -7,19 +7,19 @@ const assets = [
   'forum-512.png'
 ].map((path) => home + path);
 const prefix = 'roman-forum-3d-';
-const name = prefix + 'd4e3c7adefcc084f';
+const name = prefix + '2f4e6a30ddc004af';
 
 self.addEventListener('install', (event) =>
   event.waitUntil(
     (async () => {
       // A CDN may serve the old page for a few seconds during publication.
       // Preserve the last working copy unless the whole new edition is present.
-      const response = await fetch(home + '?edition=d4e3c7adefcc084f', { cache: 'no-store' });
+      const response = await fetch(home + '?edition=2f4e6a30ddc004af', { cache: 'no-store' });
       if (!response.ok) throw new Error('Guide unavailable');
       const bytes = await response.clone().arrayBuffer();
       const digest = await crypto.subtle.digest('SHA-256', bytes);
       const hex = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
-      if (hex !== 'c4352f57702b397a03a0d36267b852964aa9fe923cda16921d623b860f84d324') throw new Error('Incomplete edition');
+      if (hex !== 'ef9beb8fb6a1a96ac91eeab648030bbb73995179284f02f3cd727764779751a2') throw new Error('Incomplete edition');
       const cache = await caches.open(name);
       await cache.addAll(assets);
       await cache.put(home, response);
