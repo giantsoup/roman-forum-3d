@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Forum Romanum · Update</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #efe6d5;
+        color: #1d1712;
+        font:
+          16px/1.5 system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 28rem;
+        margin: 8vh auto;
+        padding: 24px;
+        background: #fffaf1;
+        border-radius: 18px;
+        border-top: 5px solid #b94825;
+      }
+      small {
+        color: #933619;
+        text-transform: uppercase;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+      }
+      h1 {
+        font:
+          bold 1.8rem/1.12 Georgia,
+          serif;
+        margin: 14px 0;
+      }
+      p {
+        color: #53473b;
+      }
+      button,
+      a {
+        display: block;
+        width: 100%;
+        text-align: center;
+        padding: 13px;
+        border: 0;
+        border-radius: 12px;
+        font: bold 1rem system-ui;
+        cursor: pointer;
+      }
+      button {
+        background: #933619;
+        color: white;
+      }
+      button:disabled {
+        opacity: 0.7;
+        cursor: wait;
+      }
+      a {
+        color: #933619;
+        margin-top: 6px;
+      }
+      [role='status'] {
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <small>Forum Romanum</small>
+      <h1></h1>
+      <p id="hint"></p>
+      <p role="status"></p>
+      <button type="button"></button>
+      <a href="./"></a>
+    </main>
+    <script>
+      const lang = new URLSearchParams(location.search).get('lang') === 'pl' ? 'pl' : 'en';
+      const msg =
+        lang === 'pl'
+          ? {
+              title: 'Aktualizacja przewodnika',
+              hint: 'Najlepiej użyć Wi-Fi. Jeśli jest nowsza wersja, pobierzemy cały przewodnik (około 35 MB) wraz z nagraniami w obu językach.',
+              start: 'Sprawdź i pobierz aktualizację',
+              back: 'Wróć do przewodnika',
+              busy: 'Trwa sprawdzanie i zapisywanie. Pozostaw tę stronę otwartą.',
+              current: 'Masz już najnowszą wersję.',
+              saved: 'Nowa wersja jest dostępna offline.',
+              failed:
+                'Nie udało się zapisać aktualizacji. Zachowaliśmy poprzednią kopię, jeśli była dostępna. Spróbuj ponownie w sieci Wi-Fi.'
+            }
+          : {
+              title: 'Update your guide',
+              hint: 'Wi-Fi recommended. If a newer edition is available, this downloads the full guide (about 35 MB), including both audio tours.',
+              start: 'Check and download update',
+              back: 'Return to guide',
+              busy: 'Checking and saving. Keep this page open.',
+              current: 'You already have the latest guide.',
+              saved: 'Your new guide is ready offline.',
+              failed: 'Update failed. Any previous copy is still saved. Try again on Wi-Fi.'
+            };
+      document.documentElement.lang = lang;
+      document.title = msg.title;
+      document.querySelector('h1').textContent = msg.title;
+      document.querySelector('#hint').textContent = msg.hint;
+      const back = document.querySelector('a');
+      back.textContent = msg.back;
+      back.href = './?lang=' + lang;
+      const button = document.querySelector('button');
+      const statusLine = document.querySelector('[role=status]');
+      button.textContent = msg.start;
+      function ask(worker, action, timeout) {
+        return new Promise((resolve) => {
+          const { port1, port2 } = new MessageChannel();
+          const done = (value) => {
+            clearTimeout(limit);
+            port1.close();
+            resolve(value);
+          };
+          const limit = setTimeout(() => done(false), timeout);
+          port1.onmessage = (event) => done(event.data);
+          worker.postMessage(action, [port2]);
+        });
+      }
+
+      async function getWorker() {
+        const current = navigator.serviceWorker.controller;
+        if (current && (await ask(current, 'supports-update', 1500))) return current;
+
+        // First install or upgrading a worker from before manual updates.
+        const reg = await navigator.serviceWorker.register('./sw.js');
+        if (reg.active && !reg.installing && !reg.waiting) await reg.update();
+        const pending = reg.installing || reg.waiting;
+        if (pending)
+          await new Promise((resolve, reject) => {
+            pending.onstatechange = () => {
+              if (pending.state === 'activated') resolve();
+              if (pending.state === 'redundant') reject();
+            };
+          });
+        return (await navigator.serviceWorker.ready).active;
+      }
+
+      button.onclick = async () => {
+        button.disabled = true;
+        statusLine.textContent = msg.busy;
+        try {
+          const result = await ask(await getWorker(), 'update-guide', 210000);
+          statusLine.textContent = msg[result] || msg.failed;
+        } catch {
+          statusLine.textContent = msg.failed;
+        } finally {
+          button.disabled = false;
+        }
+      };
+    </script>
+  </body>
+</html>

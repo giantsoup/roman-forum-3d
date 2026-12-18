@@ -1,5 +1,6 @@
 const home = self.registration.scope;
 const assets = [
+  'update.html',
   'guide-en.webmanifest',
   'guide-pl.webmanifest',
   'forum-180.png',
@@ -7,71 +8,96 @@ const assets = [
   'forum-512.png'
 ].map((path) => home + path);
 const prefix = 'roman-forum-3d-';
-const name = prefix + '8031dabbda449508';
 
-self.addEventListener('install', (event) =>
-  event.waitUntil(
-    (async () => {
-      // A CDN may serve the old page for a few seconds during publication.
-      // Preserve the last working copy unless the whole new edition is present.
-      const response = await fetch(home + '?edition=8031dabbda449508', { cache: 'no-store' });
-      if (!response.ok) throw new Error('Guide unavailable');
-      const bytes = await response.clone().arrayBuffer();
-      const digest = await crypto.subtle.digest('SHA-256', bytes);
-      const hex = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
-      if (hex !== '0c7203d89af91e8f35e906b7773873ced999a700220d5ae388b1793e7474652c') throw new Error('Incomplete edition');
-      const cache = await caches.open(name);
-      await cache.addAll(assets);
-      await cache.put(home, response);
-      await self.skipWaiting();
-    })()
-  )
-);
+// Existing installations already have a verified page under this key. A new
+// worker can take over without replacing it or contacting the guide server.
+async function savedGuide() {
+  const names = await caches.keys();
+  for (const name of names.reverse()) {
+    if (!/^roman-forum-3d-[a-f0-9]{16}$/.test(name)) continue;
+    const response = await caches.match(home, { cacheName: name });
+    if (response?.ok) return { name, response };
+  }
+}
 
-self.addEventListener('activate', (event) =>
-  event.waitUntil(
-    (async () => {
-      for (const key of await caches.keys()) {
-        if (key.startsWith(prefix) && key !== name) await caches.delete(key);
-      }
-      await self.clients.claim();
-    })()
-  )
-);
+async function download() {
+  const info = await fetch(home + 'guide.json', { cache: 'no-store', signal: AbortSignal.timeout(15000) });
+  if (!info.ok) throw new Error('Edition unavailable');
+  const { version, sha256 } = await info.json();
+  if (!/^[a-f0-9]{16}$/.test(version) || !/^[a-f0-9]{64}$/.test(sha256)) throw new Error('Invalid edition');
+  const name = prefix + version;
+  if ((await savedGuide())?.name === name) return 'current';
+
+  const signal = AbortSignal.timeout(180000);
+  const response = await fetch(home + '?edition=' + version, { cache: 'no-store', signal });
+  if (response.status !== 200) throw new Error('Guide unavailable');
+  const bytes = await response.clone().arrayBuffer();
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  const hex = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+  if (hex !== sha256) throw new Error('Incomplete edition');
+
+  // The page is the commit point. A failed download or quota error must leave
+  // the previous edition usable, including while a manual update is underway.
+  const cache = await caches.open(name);
+  try {
+    await cache.addAll(assets.map((url) => new Request(url, { signal })));
+    await cache.put(home, response);
+  } catch (error) {
+    await caches.delete(name);
+    throw error;
+  }
+  for (const key of await caches.keys()) {
+    if (key.startsWith(prefix) && key !== name) await caches.delete(key);
+  }
+  return 'saved';
+}
+
+let pending;
+function saveGuide() {
+  return (pending ??= download().finally(() => {
+    pending = null;
+  }));
+}
+
+self.addEventListener('install', (event) => event.waitUntil(self.skipWaiting()));
+self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
-  if (assets.includes(req.url)) {
-    event.respondWith(caches.match(req, { cacheName: name }).then((hit) => hit || fetch(req)));
-    return;
-  }
-  if (req.mode !== 'navigate') return;
   const path = req.url.split('?')[0];
-  if (path !== home && path !== home + 'index.html') return;
+  const guide = req.mode === 'navigate' && (path === home || path === home + 'index.html');
+  if (!guide && !assets.includes(path)) return;
   event.respondWith(
     (async () => {
-      const cache = await caches.open(name);
-      const cached = await cache.match(home);
-      if (cached && self.navigator.onLine === false) return cached;
-      try {
-        const res = await fetch(req, { cache: 'no-store', signal: AbortSignal.timeout(4000) });
-        if (res.ok || !cached) return res;
-      } catch (error) {
-        if (!cached) throw error;
+      const saved = await savedGuide();
+      if (saved) {
+        if (guide) return saved.response;
+        const asset = await caches.match(path, { cacheName: saved.name });
+        if (asset) return asset;
       }
-      return cached;
+      return fetch(req);
     })()
   );
 });
 
-// Only the worker actually controlling this window can confirm its offline launch.
 self.addEventListener('message', (event) => {
-  if (event.data !== 'guide-status' || !event.ports[0]) return;
-  event.waitUntil(
-    (async () => {
-      const response = await caches.match(home, { cacheName: name });
-      event.ports[0].postMessage(response?.ok ? name : null);
-    })()
-  );
+  const port = event.ports[0];
+  if (!port) return;
+  if (event.data === 'supports-update') {
+    port.postMessage(true);
+  } else if (event.data === 'guide-status') {
+    event.waitUntil(savedGuide().then((saved) => port.postMessage(saved?.name || null)));
+  } else if (event.data === 'save-guide' || event.data === 'update-guide') {
+    event.waitUntil(
+      (async () => {
+        try {
+          if (event.data === 'save-guide' && (await savedGuide())) return port.postMessage('current');
+          port.postMessage(await saveGuide());
+        } catch {
+          port.postMessage('failed');
+        }
+      })()
+    );
+  }
 });
