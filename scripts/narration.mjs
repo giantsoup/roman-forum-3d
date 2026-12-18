@@ -9,7 +9,7 @@ const readings = {
     'stop 10': 'stop ten',
     'stop 15': 'stop fifteen',
     ' & ': ' and ',
-    'AD 315': 'three hundred and fifteen AD,',
+    'AD 315': 'three hundred and fifteen AD',
     'AD 81': 'eighty one AD',
     'AD 308': 'three hundred and eight AD',
     'AD 161': 'one hundred and sixty one AD',
@@ -32,6 +32,20 @@ const readings = {
     'stop 9': 'stop nine',
     'St John': 'Saint John',
     // Use explicit phonemes where American English would misread a name.
+    Trajan: '[[tɹˈeɪdʒən]]',
+    Caelian: '[[sˈiːliən]]',
+    Statius: '[[stˈeɪʃəs]]',
+    'Aula Regia': '[[ˈaʊlə ɹˈeɪdʒiə]]',
+    Alessandro: '[[ɑːlɛsˈɑːndɹoʊ]]',
+    Antoninus: '[[ˌæntənˈaɪnəs]]',
+    Deified: '[[dˈiːəfˌaɪd]]',
+    Suetonius: '[[swɪtˈoʊniəs]]',
+    Pollux: '[[pˈɑːləks]]',
+    Juturna: '[[dʒuːtˈɜːɹnə]]',
+    Pliny: '[[plˈɪni]]',
+    Severus: '[[səvˈɪɹəs]]',
+    Caracalla: '[[kæɹəkˈælə]]',
+    Antium: '[[ˈæntiəm]]',
     Farnese: '[[fɑːɹnˈeɪzɛ]]',
     Tiberiana: '[[tiːbɛɹiˈɑːnə]]',
     'Via di San Gregorio': '[[vˈiːə di sæn ɡɹɛɡˈɔːɹioʊ]]',
@@ -54,7 +68,7 @@ const readings = {
     '15 marca 44 r. p.n.e.': 'piętnastego marca czterdziestego czwartego roku przed naszą erą,',
     '29 r. p.n.e.': 'dwudziestym dziewiątym roku przed naszą erą.',
     '338 r. p.n.e.': 'trzysta trzydziestym ósmym roku przed naszą erą',
-    '78 r. p.n.e.': 'siedemdziesiątego ósmego roku przed naszą erą',
+    '78 r. p.n.e.': 'siedemdziesiątego ósmego roku przed naszą erą.',
     'XVI wieku': 'szesnastym wieku',
     '20. XIX wieku': 'dwudziestych dziewiętnastego wieku',
     'XIX wieku': 'dziewiętnastym wieku',
@@ -88,22 +102,37 @@ function spoken(text, lang) {
     .replace(' (', ', ')
     .replace(')', '');
   for (const [written, read] of Object.entries(readings[lang]).sort(([a], [b]) => b.length - a.length)) {
-    line = line.replaceAll(written, read);
+    line = written === '30' ? line.replace(/(?<!\d)30(?!\d)/g, read) : line.replaceAll(written, read);
   }
   return /[.!?]$/.test(line) ? line : line + '.';
 }
 
-export function scriptFor(id, lang) {
+export function sectionsFor(id, lang) {
   const ui = UI_TEXT[lang];
-  const { title, subtitle, story, look, tip } =
-    id === 0
-      ? {
-          title: ui.overviewTitle,
-          subtitle: ui.overviewSubtitle,
-          story: ui.overviewStory,
-          look: ui.overviewLook,
-          tip: ui.overviewTip
-        }
-      : STOPS.find((stop) => stop.id === id)[lang];
-  return [title, subtitle, ...story, look, tip].map((line) => spoken(line, lang));
+  const {
+    title,
+    subtitle,
+    story,
+    facts = [],
+    look,
+    tip
+  } = id === 0
+    ? {
+        title: ui.overviewTitle,
+        subtitle: ui.overviewSubtitle,
+        story: ui.overviewStory,
+        look: ui.overviewLook,
+        tip: ui.overviewTip
+      }
+    : STOPS.find((stop) => stop.id === id)[lang];
+  const read = (lines) => lines.map((line) => spoken(line, lang));
+  return {
+    story: read([title, subtitle, ...story]),
+    facts: read(facts),
+    visit: read([look, tip])
+  };
+}
+
+export function scriptFor(id, lang) {
+  return Object.values(sectionsFor(id, lang)).flat();
 }

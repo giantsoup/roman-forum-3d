@@ -5,70 +5,153 @@
     "voice": "pl_PL-gosia-medium"
   },
   "1": {
-    "script": "ae94e1fcc7b81a73a63076041c6626f4bd11332a12ae57cd24840559e4b51d64",
-    "seconds": 49.06,
-    "voice": "pl_PL-gosia-medium"
+    "script": "a3f45b286c73cc6e452b3e822a5fa0f75a10ff4ba4916005405c5db44fd7c358",
+    "seconds": 146.35,
+    "voice": "pl_PL-gosia-medium",
+    "starts": {
+      "story": 0.0,
+      "facts": 104.456,
+      "visit": 120.129
+    }
   },
   "2": {
-    "script": "925b637fee4284d6239ad7bffa11f8d4b28b3667df5689f9f807689b498cea4a",
-    "seconds": 50.27,
-    "voice": "pl_PL-gosia-medium"
+    "script": "f18f3a0d5eab8c0d5d9db6b5937034f5b221b5b85ab82fd0f790da22beac47c3",
+    "seconds": 147.71,
+    "voice": "pl_PL-gosia-medium",
+    "starts": {
+      "story": 0.0,
+      "facts": 102.411,
+      "visit": 118.805
+    }
   },
   "3": {
-    "script": "d58b847cfc27b13e0b463220942afe1d5a3d1fdbd530cbf1c56013a95c10f077",
-    "seconds": 42.32,
-    "voice": "pl_PL-gosia-medium"
+    "script": "1e9064c1fe9fad3320d52ce92eac07d550ccd42585687f21c3d85ff378a5bba5",
+    "seconds": 148.41,
+    "voice": "pl_PL-gosia-medium",
+    "starts": {
+      "story": 0.0,
+      "facts": 107.763,
+      "visit": 123.809
+    }
   },
   "4": {
-    "script": "bd2400784f25f4558d3253cc1ce317aec294f2e46fb0fe5ebbcd53977fb48fe3",
-    "seconds": 44.34
+    "script": "96fd05875fa285164d38b8daf2a34ea5e68cb09a4e039b466d945b09ca7da535",
+    "seconds": 149.24,
+    "voice": "pl_PL-gosia-medium",
+    "starts": {
+      "story": 0.0,
+      "facts": 101.32,
+      "visit": 120.244
+    }
   },
   "5": {
-    "script": "2bb2cb908cbd32ff4fabf1bc6eb48bb5eefb9305a4e2af8de04ac59d153c51fc",
-    "seconds": 41.97,
-    "voice": "pl_PL-gosia-medium"
+    "script": "dda5c1052871603acaa772465a0431157e68b03b6b23ed16299660831c2f6c1e",
+    "seconds": 143.93,
+    "voice": "pl_PL-gosia-medium",
+    "starts": {
+      "story": 0.0,
+      "facts": 101.702,
+      "visit": 118.723
+    }
   },
   "6": {
-    "script": "bb23a7e711cf3ad9447b798483837d0e3f23069c586c42dac0b8a6901d026fd1",
-    "seconds": 50.97
+    "script": "0e0569239b1379709f8ed86ff7252a1b9ba20dd3d3f16a64c9a6882b4b5137af",
+    "seconds": 132.44,
+    "voice": "pl_PL-gosia-medium",
+    "starts": {
+      "story": 0.0,
+      "facts": 95.213,
+      "visit": 110.33
+    }
   },
   "7": {
-    "script": "4722bfdd21cbc8a6cf3ba456694945da273b27a57afd1a77ec4985f1afd35cc7",
-    "seconds": 47.47,
-    "voice": "pl_PL-gosia-medium"
+    "script": "5698a9460265190d28bedec8a22f491f6e5ed9675d2f0c1a476d54df386788e1",
+    "seconds": 133.01,
+    "voice": "pl_PL-gosia-medium",
+    "starts": {
+      "story": 0.0,
+      "facts": 88.923,
+      "visit": 109.407
+    }
   },
   "8": {
-    "script": "dffc1f4c91936d18e4b222fa27775a97c4d3d437d0fbcbf7218364be3170aca3",
-    "seconds": 50.69,
-    "voice": "pl_PL-gosia-medium"
+    "script": "d0d3ea68ff21055f1dd336fa4a1d9bedbb64fa200b52a7def8cb08aa26e495a2",
+    "seconds": 138.6,
+    "voice": "pl_PL-gosia-medium",
+    "starts": {
+      "story": 0.0,
+      "facts": 97.422,
+      "visit": 114.001
+    }
   },
   "9": {
-    "script": "fcbc988fed1f4b56a5542a2f017109781216380b9c45aa2831ef8b3d91386752",
-    "seconds": 46.87
+    "script": "0c202f79f54905e1b21e074cbb2b2aa57121e75681e6e64095c42e6ac06b5c24",
+    "seconds": 149.57,
+    "voice": "pl_PL-gosia-medium",
+    "starts": {
+      "story": 0.0,
+      "facts": 105.093,
+      "visit": 125.074
+    }
   },
   "10": {
-    "script": "962b8aee0ae2b7d429b84586c7c74dda7442a0633ea7ae1274deb359d6bdc684",
-    "seconds": 50.08
+    "script": "e3a88d03d5fdc719c0b490c57806e82cb8034c3a3e4f0c7669c07a5f70a0c595",
+    "seconds": 146.1,
+    "voice": "pl_PL-gosia-medium",
+    "starts": {
+      "story": 0.0,
+      "facts": 104.725,
+      "visit": 122.268
+    }
   },
   "11": {
-    "script": "107b47a07bc63ef246bf1e162aad173f9fcd2ee003fe00e8b9e2f074ec8c1d38",
-    "seconds": 47.0
+    "script": "3312ce88a9d12a8d75297e8b4f9c418a8043731f7d38f3450f87587256edad69",
+    "seconds": 144.23,
+    "voice": "pl_PL-gosia-medium",
+    "starts": {
+      "story": 0.0,
+      "facts": 102.477,
+      "visit": 119.962
+    }
   },
   "12": {
-    "script": "ab0c53da2bfd1228674063f8c17b06c931c5ee6c9b2d533d40064d0ff72ab7a0",
-    "seconds": 52.37,
-    "voice": "pl_PL-gosia-medium"
+    "script": "07e86911206f1640f5d4261bd2b554323c514e177418e0ccbd2e190fc98fe043",
+    "seconds": 152.35,
+    "voice": "pl_PL-gosia-medium",
+    "starts": {
+      "story": 0.0,
+      "facts": 106.53,
+      "visit": 125.807
+    }
   },
   "13": {
-    "script": "1c330f54fba785a6cae0ee7f16df1f5c9becf9d5c052a8cf1595bdb6c3b41495",
-    "seconds": 62.01
+    "script": "d3a756f9841375a64963f952be6151818878b458507f5a5083981320b20aa919",
+    "seconds": 148.83,
+    "voice": "pl_PL-gosia-medium",
+    "starts": {
+      "story": 0.0,
+      "facts": 104.408,
+      "visit": 121.967
+    }
   },
   "14": {
-    "script": "492cb2046f8a26f74392af3e9be5a6b8380c09aa4be0d88031bbac23590eab87",
-    "seconds": 55.81
+    "script": "39ccea002cf229bddf810d1e5bdcc2330780e7d768ee255b2e4c66bf758e89d5",
+    "seconds": 150.31,
+    "voice": "pl_PL-gosia-medium",
+    "starts": {
+      "story": 0.0,
+      "facts": 103.881,
+      "visit": 123.588
+    }
   },
   "15": {
-    "script": "6d3c0118629e45e2bdd427105a3e98ea051be96727b9f0b29ee46766d3190a9f",
-    "seconds": 55.45
+    "script": "a52b36557319ba10c7cced42878221e7b1330726d9b95890b5752f1e99412a29",
+    "seconds": 145.74,
+    "voice": "pl_PL-gosia-medium",
+    "starts": {
+      "story": 0.0,
+      "facts": 106.978,
+      "visit": 122.037
+    }
   }
 }

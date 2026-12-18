@@ -11,7 +11,11 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("language", choices=models)
 parser.add_argument("model_folder", type=Path)
 parser.add_argument("--force", action="store_true", help="Record unchanged scripts too")
+parser.add_argument("--stop", type=int, action="append", help="Record only this stop (repeatable)")
+parser.add_argument("--cache", type=Path, help="Reuse unchanged paragraphs when correcting a recording")
 args = parser.parse_args()
+if args.cache:
+    args.cache.mkdir(parents=True, exist_ok=True)
 lang = args.language
 
 if lang == "en":
@@ -21,21 +25,17 @@ if lang == "en":
     voice = Kokoro(str(args.model_folder / "model.onnx"), str(args.model_folder / "voices-v1.0.bin"))
     rate = 24000
 
-    def record(lines):
-        # Preserve context inside each paragraph instead of restarting on each sentence.
-        for index, line in enumerate(lines):
-            parts = re.split(r"\[\[(.*?)\]\]", line)
-            phones = " ".join(
-                part if i % 2 else voice.tokenizer.phonemize(part, "en-us")
-                for i, part in enumerate(parts) if part.strip()
-            )
-            samples, _ = voice.create(
-                re.sub(r" +([.,?!])", r"\1", phones), voice="af_heart", speed=0.88, is_phonemes=True
-            )
-            yield (np.clip(samples, -1, 1) * 32767).astype("<i2").tobytes()
-            # A beat after the title and before the things to look for.
-            pause = 0.48 if index in (0, len(lines) - 3) else 0.32
-            yield bytes(2 * int(rate * pause))
+    def record(line):
+        # Preserve context within a paragraph, including any phonetic corrections.
+        parts = re.split(r"\[\[(.*?)\]\]", line)
+        phones = " ".join(
+            part if i % 2 else voice.tokenizer.phonemize(part, "en-us")
+            for i, part in enumerate(parts) if part.strip()
+        )
+        samples, _ = voice.create(
+            re.sub(r" +([.,?!])", r"\1", phones), voice="af_heart", speed=0.88, is_phonemes=True
+        )
+        return (np.clip(samples, -1, 1) * 32767).astype("<i2").tobytes()
 else:
     from piper_tts import PiperVoice, SynthesisConfig
 
@@ -43,24 +43,38 @@ else:
     rate = voice.config.sample_rate
     config = SynthesisConfig(length_scale=1.03, noise_scale=0.5, noise_w_scale=0.33)
 
-    def record(lines):
-        for line in lines:
-            for chunk in voice.synthesize(line, syn_config=config):
-                yield chunk.audio_int16_bytes
-                yield bytes(2 * int(rate * 0.19))
-            yield bytes(2 * int(rate * 0.22))
+    def record(line):
+        pause = bytes(2 * int(rate * 0.19))
+        return pause.join(chunk.audio_int16_bytes for chunk in voice.synthesize(line, syn_config=config))
+
+
+def paragraph(line):
+    cache_key = hashlib.sha256((models[lang] + line).encode()).hexdigest()
+    cached = args.cache / (cache_key + ".pcm") if args.cache else None
+    if cached and cached.exists() and not args.force:
+        return cached.read_bytes()
+    data = record(line)
+    if not data:
+        raise ValueError(f"Empty recording for {line}")
+    if cached:
+        cached.write_bytes(data)
+    return data
+
 
 scripts = json.loads(subprocess.check_output([
     "node", "--input-type=module", "-e",
-    """import {scriptFor} from './scripts/narration.mjs';
+    """import {sectionsFor} from './scripts/narration.mjs';
     import {STOPS} from './src/data/stops.js';
-    console.log(JSON.stringify([0,...STOPS.map(s=>s.id)].map(id=>scriptFor(id,process.argv[1]))));""", lang
+    console.log(JSON.stringify([0,...STOPS.map(s=>s.id)].map(id=>sectionsFor(id,process.argv[1]))));""", lang
 ]))
 folder = Path("src/audio") / lang
 folder.mkdir(parents=True, exist_ok=True)
 manifest = folder / "tracks.json"
 tracks = json.loads(manifest.read_text()) if manifest.exists() else {}
-for index, lines in enumerate(scripts):
+for index, sections in enumerate(scripts):
+    if args.stop and index not in args.stop:
+        continue
+    lines = [line for section in sections.values() for line in section]
     key = str(index)
     out = folder / (key + ".mp3")
     digest = hashlib.sha256("\n".join(lines).encode()).hexdigest()
@@ -68,7 +82,20 @@ for index, lines in enumerate(scripts):
     if (previous.get("script") == digest and previous.get("voice", "pl_PL-gosia-medium") == models[lang]
             and out.exists() and not args.force):
         continue
-    pcm = b"".join(record(lines))
+    pcm = bytearray()
+    starts = {}
+    for section, paragraphs in sections.items():
+        if not paragraphs:
+            continue
+        # Save the actual start sample, so speech rate and Polish inflection
+        # can vary independently from the English track.
+        starts[section] = round(len(pcm) / (2 * rate), 3)
+        for n, line in enumerate(paragraphs):
+            pcm.extend(paragraph(line))
+            pause = 0.4 if lang == "pl" else 0.32
+            if n == len(paragraphs) - 1 or (section == "story" and n == 0):
+                pause = 0.64
+            pcm.extend(bytes(2 * int(rate * pause)))
     subprocess.run([
         "ffmpeg", "-loglevel", "error", "-y", "-f", "s16le", "-ar", str(rate), "-ac", "1", "-i", "-",
         "-af", "highpass=f=70,loudnorm=I=-17:LRA=7:TP=-2", "-ar", str(rate),
@@ -76,5 +103,7 @@ for index, lines in enumerate(scripts):
     ], input=pcm, check=True)
     duration = round(len(pcm) / (rate * 2), 2)
     tracks[key] = {"script": digest, "seconds": duration, "voice": models[lang]}
+    if sections["facts"]:
+        tracks[key]["starts"] = starts
     manifest.write_text(json.dumps(tracks, indent=2) + "\n")
     print(lang, index, duration, out.stat().st_size, flush=True)

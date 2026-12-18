@@ -10,7 +10,7 @@ import { createMaterials } from '../src/scene/materials.js';
 import { createPinVisibility } from '../src/scene/pinVisibility.js';
 import { createRoutePath } from '../src/scene/routePath.js';
 import { STOPS } from '../src/data/stops.js';
-import { scriptFor } from './narration.mjs';
+import { scriptFor, sectionsFor } from './narration.mjs';
 import { addNorthFrontage } from '../src/scene/northFrontage.js';
 import { addCityBlocks } from '../src/scene/cityBlocks.js';
 import { streets } from '../src/data/streets.js';
@@ -150,7 +150,9 @@ assert.equal(STOPS.length, 15);
 assert.deepEqual(html, readFileSync('roman-forum-walkthrough.html'));
 assert.deepEqual(
   html,
-  execFileSync('unzip', ['-p', 'dist/roman-forum.zip', 'roman-forum-walkthrough.html'], { maxBuffer: 25e6 })
+  execFileSync('unzip', ['-p', 'dist/roman-forum.zip', 'roman-forum-walkthrough.html'], {
+    maxBuffer: html.byteLength + 1024
+  })
 );
 assert(sw.includes(createHash('sha256').update(html).digest('hex')));
 const bundle = html.toString();
@@ -160,6 +162,9 @@ assert((bundle.match(/data:image\/webp;base64,/g) || []).length >= 15);
 const pdf = execFileSync('unzip', ['-p', 'dist/roman-forum.zip', 'START-HERE.pdf']);
 assert.deepEqual(pdf, readFileSync('dist/START-HERE.pdf'));
 assert(bundle.includes('id="open-in-browser"'));
+for (const chapter of ['story', 'facts', 'visit']) {
+  assert(bundle.includes('data-chapter="' + chapter + '"'));
+}
 // A slow or truncated model download must still leave the user with the
 // complete loading screen, including its independent retry logic.
 const moduleStart = bundle.indexOf('<script type="module"');
@@ -177,12 +182,23 @@ assert(!earlyPage.includes('data:audio/') && !earlyPage.includes('data:image/web
 for (const lang of ['en', 'pl']) {
   const tracks = JSON.parse(readFileSync('src/audio/' + lang + '/tracks.json', 'utf8'));
   for (const id of [0, ...STOPS.map((stop) => stop.id)]) {
-    if (lang === 'en')
-      assert.equal(tracks[id].voice, 'kokoro-v1.0-af_heart', 'Unexpected voice at stop ' + id);
+    const { seconds, voice, starts } = tracks[id];
+    assert.equal(voice, lang === 'en' ? 'kokoro-v1.0-af_heart' : 'pl_PL-gosia-medium');
+    if (id) {
+      assert.equal(starts.story, 0);
+      assert(starts.facts > 0 && starts.visit > starts.facts && seconds > starts.visit);
+      assert.equal(sectionsFor(id, lang).facts.length, 3);
+    }
     const digest = createHash('sha256').update(scriptFor(id, lang).join('\n')).digest('hex');
     assert.equal(tracks[id].script, digest, `Regenerate the ${lang} narration for stop ${id}`);
     const clip = readFileSync(`src/audio/${lang}/${id}.mp3`);
-    assert(clip.length > 10000 && clip.length < 500000 && tracks[id].seconds > 10);
+    // 40 kbps mono, with room for the MP3 headers and frame padding.
+    assert(seconds > 10 && clip.length < 1500000 && Math.abs(clip.length - seconds * 5000) < 2500);
+    if (starts) {
+      for (const offset of [starts.facts, starts.visit]) {
+        assert(bundle.includes(String(offset)), `Missing chapter time for ${lang} stop ${id}`);
+      }
+    }
     assert(bundle.includes(clip.toString('base64')), `Missing embedded recording for ${lang} stop ${id}`);
   }
   const url = 'https://giantsoup.github.io/roman-forum-3d/?lang=' + lang + '&setup=1';
@@ -201,11 +217,13 @@ for (const [i, stop] of STOPS.entries()) {
     assert.equal(view.cam.length + view.target.length, 6);
   }
   for (const lang of ['en', 'pl']) {
-    const { title, subtitle, story, look, tip } = stop[lang];
-    assert([title, subtitle, ...story, look, tip].every((s) => s.length > 0));
+    const { title, subtitle, story, facts, look, tip } = stop[lang];
+    assert(story.length >= 4);
+    assert.equal(new Set(facts).size, 3);
+    assert([title, subtitle, ...story, ...facts, look, tip].every((s) => s.trim().length > 0));
   }
   assert(stop.sources.length && stop.sources.every((url) => new URL(url).protocol === 'https:'));
 }
 console.log(
-  'Checked perimeter streets, building clearance, street viewpoints, early loading screen, orbit picking, pin occlusion, both languages, stop order, all 15 camera targets against both eras, all 32 recordings, embedded maps, ZIP contents, iPhone launch links, app manifests and offline checksum.'
+  'Checked perimeter streets, building clearance, street viewpoints, early loading screen, orbit picking, pin occlusion, both languages, stop order, all 15 camera targets against both eras, all 32 recordings and 90 chapter markers, embedded maps, ZIP contents, iPhone launch links, app manifests and offline checksum.'
 );

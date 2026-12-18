@@ -79,6 +79,8 @@ const cardZoneLabel = document.getElementById('card-zone-label');
 const cardTimeLabel = document.getElementById('card-time-label');
 const cardTitle = document.getElementById('card-title');
 const cardSubtitle = document.getElementById('card-subtitle');
+const cardBody = document.getElementById('card-body');
+const facts = document.getElementById('card-facts');
 const cardStory = document.getElementById('card-story');
 const cardLook = document.getElementById('card-look');
 const cardTip = document.getElementById('card-tip');
@@ -533,6 +535,9 @@ function updateEraBadge() {
 
 function setCardExpanded(expanded) {
   state.cardExpanded = expanded;
+  // Let the opening question scroll with the story while the chapter controls stay in reach.
+  if (expanded) cardBody.prepend(cardSubtitle);
+  else cardTitle.after(cardSubtitle);
   if (!state.activeStopId) scheduleFrame();
   storyCard.classList.toggle('collapsed', !expanded);
   cardHandleZone.setAttribute('aria-expanded', String(expanded));
@@ -550,7 +555,7 @@ function selectStop(stopId, shouldFly = true) {
   state.alternate = false;
   state.activeStopId = stopId;
   setLocked(stopId != null);
-  document.getElementById('card-body').scrollTop = 0;
+  cardBody.scrollTop = 0;
   scheduleFrame();
   if (stopId != null) {
     state.visited.add(stopId);
@@ -573,6 +578,7 @@ function selectStop(stopId, shouldFly = true) {
 }
 
 function setLanguage(lang) {
+  cardBody.scrollTop = 0;
   state.lang = lang;
   document.documentElement.lang = lang;
   try {
@@ -697,6 +703,8 @@ function renderUI() {
   labelOnsiteTip.textContent = txt.onsiteTip;
   btnToggleDetails.textContent = state.cardExpanded ? txt.detailsLess : txt.detailsMore;
 
+  facts.hidden = state.activeStopId == null;
+  document.getElementById('facts-title').textContent = txt.factsTitle;
   if (state.activeStopId == null) {
     stopCounterEl.textContent = `0/${STOPS.length}`;
     cardStopBadge.textContent = txt.overviewBadge;
@@ -721,6 +729,13 @@ function renderUI() {
     cardTitle.textContent = loc.title;
     cardSubtitle.textContent = loc.subtitle;
     cardStory.innerHTML = loc.story.map((p) => `<p>${p}</p>`).join('');
+    facts.querySelector('ul').replaceChildren(
+      ...loc.facts.map((fact) => {
+        const item = document.createElement('li');
+        item.textContent = fact;
+        return item;
+      })
+    );
     cardLook.textContent = loc.look;
     cardTip.textContent = loc.tip;
     btnPrev.textContent = txt.prev;

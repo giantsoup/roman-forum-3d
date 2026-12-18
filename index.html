@@ -139,9 +139,19 @@
           </div>
         </div>
 
+        <div id="audio-chapters" role="group" hidden>
+          <button type="button" data-chapter="story"></button>
+          <button type="button" data-chapter="facts"></button>
+          <button type="button" data-chapter="visit"></button>
+        </div>
+
         <div id="card-body" class="card-body">
           <div id="card-story" class="card-story"></div>
 
+          <section id="card-facts" hidden>
+            <h2 id="facts-title"></h2>
+            <ul></ul>
+          </section>
           <div class="callout-box callout-look">
             <div id="label-look-closely" class="callout-title">Look closely for</div>
             <p id="card-look" class="callout-text"></p>

@@ -365,7 +365,7 @@ body {
   border-radius: var(--radius-lg);
   display: flex;
   flex-direction: column;
-  max-height: min(64dvh, 510px);
+  max-height: min(75dvh, 640px);
   overflow: hidden;
   transition: max-height 0.26s cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -453,6 +453,10 @@ body {
 
 #story-card:not(.collapsed) .card-subtitle {
   -webkit-line-clamp: unset;
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-primary);
 }
 
 .expand-chevron-btn {
@@ -493,6 +497,58 @@ body {
   display: none;
 }
 
+#story-card.collapsed #audio-chapters {
+  display: none;
+}
+#story-card:not(.collapsed) #audio-chapters:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0 14px 8px;
+  flex-shrink: 0;
+}
+#audio-chapters button {
+  border: 1px solid var(--border-warm);
+  border-radius: 10px;
+  min-height: 46px;
+  padding: 5px 2px;
+  background: var(--bg-pill);
+  color: var(--terracotta-dark);
+  font: 700 12px/1.3 var(--font-sans);
+  cursor: pointer;
+}
+#audio-chapters button::before {
+  content: '▶ ';
+  font-size: 9px;
+}
+#audio-chapters span {
+  display: block;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+#audio-chapters button[aria-current] {
+  background: var(--terracotta-dark);
+  color: white;
+}
+#card-facts {
+  border-top: 1px solid var(--border-warm);
+  margin-top: 12px;
+  padding-top: 12px;
+}
+#facts-title {
+  font: 700 18px/1.2 var(--font-serif);
+  color: var(--terracotta-dark);
+  margin: 0;
+}
+#card-facts ul {
+  padding-left: 18px;
+  margin: 0;
+}
+#card-facts li::marker {
+  color: var(--terracotta);
+}
+#card-facts li,
 .card-story p {
   margin: 8px 0;
   font-size: 13.8px;
@@ -952,7 +1008,10 @@ body {
   .drag-handle {
     display: none;
   }
-  #story-card.collapsed .card-meta-row {
+  #story-card:not(.collapsed) #audio-chapters:not([hidden]) {
+    margin-bottom: 4px;
+  }
+  #story-card .card-meta-row {
     display: none;
   }
   .card-handle-zone {
@@ -1309,9 +1368,42 @@ body {
     right: max(12px, env(safe-area-inset-right));
     margin: 0 auto;
   }
-  #story-card.collapsed {
+  #story-card {
     max-width: 680px;
     width: auto;
+  }
+  /* Keep the text scrollable beside the player on landscape phones. */
+  #story-card:not(.collapsed) {
+    display: grid;
+    grid-template-columns: minmax(310px, 49%) minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    height: min(280px, calc(100dvh - 66px - max(10px, env(safe-area-inset-bottom))));
+    max-height: none;
+  }
+  #story-card:not(.collapsed) .card-title {
+    font-size: 16px;
+  }
+  #story-card:not(.collapsed) #audio-chapters:not([hidden]) {
+    margin: 2px 7px;
+  }
+  #audio-chapters button {
+    font-size: 11px;
+    min-height: 40px;
+  }
+  .card-body {
+    grid-area: 1 / 2 / -1;
+    min-height: 0;
+    border-left: 1px solid var(--border-warm);
+    border-top: none;
+  }
+  #story-card:not(.collapsed) .card-controls {
+    grid-area: 3 / 1;
+    align-self: end;
+  }
+  #story-card:not(.collapsed) #audio-timeline {
+    padding-bottom: 0;
+  }
+  #story-card.collapsed {
     flex-direction: row;
     align-items: center;
   }

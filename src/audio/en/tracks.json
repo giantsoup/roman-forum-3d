@@ -5,78 +5,153 @@
     "voice": "kokoro-v1.0-af_heart"
   },
   "1": {
-    "script": "abd09886bbf317657af651811ea91a10de398d64ca5be4407349ed95598b6f5f",
-    "seconds": 49.81,
-    "voice": "kokoro-v1.0-af_heart"
+    "script": "15e8ed9ed26520a3064e914aab47369358f3ee1918a35c28af12042bb19710c2",
+    "seconds": 127.1,
+    "voice": "kokoro-v1.0-af_heart",
+    "starts": {
+      "story": 0.0,
+      "facts": 89.429,
+      "visit": 103.531
+    }
   },
   "2": {
-    "script": "994f1dbf6b43ada9ada966ce21ba90afe07279e0c4469895900d84cd2a907356",
-    "seconds": 42.2,
-    "voice": "kokoro-v1.0-af_heart"
+    "script": "3aa8ceca6a3fae672170d397a169a521d1399137bb64c9d8e0c39d1fb36a1716",
+    "seconds": 120.13,
+    "voice": "kokoro-v1.0-af_heart",
+    "starts": {
+      "story": 0.0,
+      "facts": 82.496,
+      "visit": 96.107
+    }
   },
   "3": {
-    "script": "2f74ab926512b1cdc9c547ab7ebd5ab5e493214153182f0edf8fe93bc5f872fb",
-    "seconds": 36.95,
-    "voice": "kokoro-v1.0-af_heart"
+    "script": "b87e6bc77072f97fab55579615af370212caeb7ec262781b4ca4fc25981dc6b5",
+    "seconds": 129.28,
+    "voice": "kokoro-v1.0-af_heart",
+    "starts": {
+      "story": 0.0,
+      "facts": 94.741,
+      "visit": 109.696
+    }
   },
   "4": {
-    "script": "6f50dcd0106d6e1c41368ea01d78383fc4020e51b6d34caf9cef4479962ab4ba",
-    "seconds": 40.77,
-    "voice": "kokoro-v1.0-af_heart"
+    "script": "eac20de74267b31b4bdc57f486d8dbd62a43678f2eb4a3d0d79e2f1c173a39a2",
+    "seconds": 123.26,
+    "voice": "kokoro-v1.0-af_heart",
+    "starts": {
+      "story": 0.0,
+      "facts": 86.933,
+      "visit": 102.4
+    }
   },
   "5": {
-    "script": "9dcaf1f1478a5177f1a325d6c770186d4a9a74166ad2d04f63dfa9a5b0dd7cd3",
-    "seconds": 39.96,
-    "voice": "kokoro-v1.0-af_heart"
+    "script": "e9344a64047f4010189162ddacbda1af583d27923bd24b052373f9c0b240004b",
+    "seconds": 128.58,
+    "voice": "kokoro-v1.0-af_heart",
+    "starts": {
+      "story": 0.0,
+      "facts": 91.819,
+      "visit": 106.283
+    }
   },
   "6": {
-    "script": "ad30854a6c229c849a199c35d4c9e9bc1d25f5b8f2f456b4ba0304aefbf83480",
-    "seconds": 45.48,
-    "voice": "kokoro-v1.0-af_heart"
+    "script": "a63b629933720066a6ee7999704320d58d31d1ffba361aff61061648c800005c",
+    "seconds": 117.23,
+    "voice": "kokoro-v1.0-af_heart",
+    "starts": {
+      "story": 0.0,
+      "facts": 84.203,
+      "visit": 99.861
+    }
   },
   "7": {
-    "script": "bdcd7874bb9947909cc7d92306bb653a2c94a18ec09f8117cd8a57b74cc7ea7b",
-    "seconds": 44.52,
-    "voice": "kokoro-v1.0-af_heart"
+    "script": "013bc5475bf1d840c7f9d55a02a68d60de76a152291f048b3ca4fbae1e28b074",
+    "seconds": 116.1,
+    "voice": "kokoro-v1.0-af_heart",
+    "starts": {
+      "story": 0.0,
+      "facts": 81.536,
+      "visit": 98.304
+    }
   },
   "8": {
-    "script": "33b234c7ca4a47a4437a80ce1af7db2996c8c8844b5b7126da8b682c1b437fd0",
-    "seconds": 45.65,
-    "voice": "kokoro-v1.0-af_heart"
+    "script": "befef146a4d73243d7c3f9cdb1e19d53e8d619a41d3f40ccf176750f7bcc0761",
+    "seconds": 122.2,
+    "voice": "kokoro-v1.0-af_heart",
+    "starts": {
+      "story": 0.0,
+      "facts": 85.397,
+      "visit": 102.315
+    }
   },
   "9": {
-    "script": "bbea30a11621a027b983aaca5309e7b62da21e40023e49f90d6a43c777a4f5da",
-    "seconds": 42.99,
-    "voice": "kokoro-v1.0-af_heart"
+    "script": "0bac87134aed3354cf9edd83f71f74253c521079c27b397d34f46dc83d4aa8ba",
+    "seconds": 123.58,
+    "voice": "kokoro-v1.0-af_heart",
+    "starts": {
+      "story": 0.0,
+      "facts": 88.299,
+      "visit": 104.363
+    }
   },
   "10": {
-    "script": "813af6f300cc667a6eb2584c6a40e3f1bd390b2488e66e780d60b5d793972453",
-    "seconds": 45.5,
-    "voice": "kokoro-v1.0-af_heart"
+    "script": "e2fcd2ca58c28eb7f614e046a1a643790e9d50f1f5948b4ffbde751948ffcabc",
+    "seconds": 122.05,
+    "voice": "kokoro-v1.0-af_heart",
+    "starts": {
+      "story": 0.0,
+      "facts": 89.664,
+      "visit": 104.939
+    }
   },
   "11": {
-    "script": "579eb9390167a0a9595793c18095149d4328aac9ac18e1a915f296bf92786fdb",
-    "seconds": 45.1,
-    "voice": "kokoro-v1.0-af_heart"
+    "script": "21b4a5039ec52419f5e10f82630a66f1bb14e35a177f7ad2bb479d732058286d",
+    "seconds": 122.33,
+    "voice": "kokoro-v1.0-af_heart",
+    "starts": {
+      "story": 0.0,
+      "facts": 88.939,
+      "visit": 103.936
+    }
   },
   "12": {
-    "script": "c059d0a5360343151531df74cdc4df0d0733c39d24b803c9d45c5d0c30f9cb95",
-    "seconds": 46.04,
-    "voice": "kokoro-v1.0-af_heart"
+    "script": "aca1ddf080b92ac4892059b5d553f06c599af56c37a6b4eb39af807bf2ec5833",
+    "seconds": 122.09,
+    "voice": "kokoro-v1.0-af_heart",
+    "starts": {
+      "story": 0.0,
+      "facts": 89.067,
+      "visit": 102.827
+    }
   },
   "13": {
-    "script": "0f0ce61b2dda728ca4cdb21d01af01f07dc65127e149a7cd07427c6e3c07764f",
-    "seconds": 49.32,
-    "voice": "kokoro-v1.0-af_heart"
+    "script": "b7acc4017b38dc270a78f485735ea48075e32265e395eb42c88367e36228bb6e",
+    "seconds": 121.71,
+    "voice": "kokoro-v1.0-af_heart",
+    "starts": {
+      "story": 0.0,
+      "facts": 84.245,
+      "visit": 96.533
+    }
   },
   "14": {
-    "script": "5e009fe27c225d85932c302e72cf33233e181a1359dbd1639ec52ee2e01135ac",
-    "seconds": 51.84,
-    "voice": "kokoro-v1.0-af_heart"
+    "script": "8a2d7306ca765bb7994d67b42e7e6c52cde840f2ad78a4115c80a85617d45aa7",
+    "seconds": 130.01,
+    "voice": "kokoro-v1.0-af_heart",
+    "starts": {
+      "story": 0.0,
+      "facts": 92.949,
+      "visit": 108.309
+    }
   },
   "15": {
-    "script": "75dd111b4d9d61e6ba84d0fb6ad9f4b1cb0623ecc7b859614920b0cde4a36fce",
-    "seconds": 52.78,
-    "voice": "kokoro-v1.0-af_heart"
+    "script": "2c5c28dfd6559e1c1566884b09cd3d2e1b77e7dd929726a0c80e83a051b60425",
+    "seconds": 128.45,
+    "voice": "kokoro-v1.0-af_heart",
+    "starts": {
+      "story": 0.0,
+      "facts": 92.16,
+      "visit": 104.917
+    }
   }
 }

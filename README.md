@@ -10,7 +10,8 @@ The 15 stops start near Via di San Gregorio, cross the Palatine and descend alon
 - Select a numbered marker, a monument or a stop in the route menu. Swipe with one finger to circle it. Pinch to zoom while keeping the same center.
 - Tap the ground to focus there. Press and hold a detail for half a second, then lift your finger to orbit that exact point.
 - Tap **Unlock** or **Odblokuj** to pan with one finger without leaving the story. **Lock here** or **Zablokuj** resumes orbiting around the center of the view. The overview button returns to the full map.
-- Tap **Listen** or **Słuchaj** on the map or any stop to hear its description, story, details to look for and visitor tip. Pause and resume or drag the slider to replay a passage. Choose 1×, 1.25×, 1.5× or 2× while playing or paused. The player keeps the pitch steady and remembers your speed if storage is available. Changing stops or languages ends playback.
+- Open **Story** or **Opis** at a stop to start at a specific chapter. Choose **History**, **Fun facts** or **On site** (**Historia**, **Ciekawostki** or **Na miejscu**). Each button starts the audio at the time shown and brings the matching text into view.
+- Tap **Listen** or **Słuchaj** on the map or any stop to hear the whole story. Every numbered stop includes its history, why it mattered, three facts and details to look for on site. Pause and resume or drag the slider to replay a passage. Choose 1×, 1.25×, 1.5× or 2× while playing or paused. The player keeps the pitch steady and remembers your speed if storage is available. Changing stops or languages ends playback.
 - Switch between present ruins, a gold reconstruction overlay, and the reconstructed buildings. The sun switches lighting, the camera changes viewpoint and the four corners hide the guide. Tap the remaining button to restore it.
 - Try [Titus’s relief at sunset](https://giantsoup.github.io/roman-forum-3d/?stop=6&angle=2&light=sunset) or [the reconstructed palace court](https://giantsoup.github.io/roman-forum-3d/?stop=4&era=ancient).
 
@@ -62,4 +63,4 @@ npm run build
 npm test
 ```
 
-The recorder skips unchanged scripts. Use `--force` to regenerate every track for a language. Commit the changed MP3s and track manifests together.
+Chapter times come from the recorded samples in each language. The recorder skips unchanged scripts. Use `--stop 5` to limit recording to a stop and `--cache /tmp/forum-audio` to reuse unchanged paragraphs between edits. Use `--force` to regenerate every track for a language. Commit the changed MP3s and track manifests together.
