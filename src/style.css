@@ -512,16 +512,17 @@ body {
 /* Bottom Navigation Buttons */
 .card-nav {
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  gap: 8px;
-  padding: 8px 12px 10px;
+  grid-template-columns: minmax(max-content, 1fr) auto auto minmax(max-content, 1fr);
+  gap: 5px;
+  padding: 8px 10px 10px;
   border-top: 1px solid rgba(124, 99, 68, 0.16);
   background: rgba(244, 237, 224, 0.9);
 }
 
 .nav-btn {
-  height: 40px;
-  padding: 0 12px;
+  height: 42px;
+  padding: 0 9px;
+  white-space: nowrap;
   border-radius: 11px;
   border: 1px solid transparent;
   font-family: inherit;
@@ -805,8 +806,90 @@ body {
 #story-card.collapsed {
   max-height: none;
 }
-.card-nav {
+.card-controls {
   flex-shrink: 0;
+}
+.audio-btn {
+  background: var(--terracotta-soft);
+  color: var(--terracotta-dark);
+  gap: 4px;
+}
+.audio-btn.playing {
+  background: var(--terracotta-dark);
+  color: white;
+}
+.audio-btn.playing path:first-child,
+.audio-btn:not(.playing) path:last-child {
+  display: none;
+}
+#audio-timeline {
+  padding: 0 12px 6px;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-secondary);
+}
+.audio-position,
+.audio-speed {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.audio-speed {
+  gap: 4px;
+}
+#audio-speed-label {
+  margin-right: 4px;
+}
+.audio-speed button {
+  flex: 1;
+  min-width: 42px;
+  height: 34px;
+  padding: 0 3px;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+  color: var(--ink-secondary);
+  background: var(--bg-pill);
+  border: 0;
+  border-radius: var(--radius-pill);
+}
+.audio-speed [aria-pressed='true'] {
+  color: white;
+  background: var(--terracotta-dark);
+}
+#audio-seek {
+  flex: 1;
+  min-width: 50px;
+  height: 34px;
+  margin: 0;
+  accent-color: var(--terracotta);
+  cursor: pointer;
+  touch-action: none;
+}
+#audio-error {
+  color: var(--terracotta-dark);
+  font-size: 13px;
+  padding: 4px 12px;
+}
+@media (max-width: 420px), (max-height: 520px) {
+  .card-nav {
+    gap: 4px;
+    padding-inline: 7px;
+  }
+  .card-nav .nav-btn {
+    padding: 0 6px;
+    font-size: 12.5px;
+  }
+}
+@media (max-width: 359px) {
+  .card-nav .nav-btn {
+    padding: 0 4px;
+    font-size: 11.5px;
+  }
+  .audio-btn svg {
+    width: 13px;
+  }
 }
 @media (max-height: 520px) {
   #story-card {
@@ -1099,6 +1182,25 @@ body {
   #story-card.collapsed .card-title {
     font-size: 16px;
   }
+  #story-card.collapsed .card-controls {
+    width: min(48vw, 345px);
+  }
+  /* Share the existing title row with the speed buttons during playback. */
+  #story-card.collapsed:has(#audio-timeline:not([hidden])) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) min(48vw, 345px);
+  }
+  #story-card.collapsed .card-controls:has(#audio-timeline:not([hidden])),
+  #story-card.collapsed #audio-timeline:not([hidden]) {
+    display: contents;
+  }
+  #story-card.collapsed .audio-speed {
+    grid-area: 1 / 2;
+    padding: 6px 8px 0;
+  }
+  #story-card.collapsed .audio-position {
+    padding: 0 12px;
+  }
   #story-card.collapsed .card-nav {
     border-top: none;
     padding: 6px;
@@ -1108,5 +1210,11 @@ body {
   }
   #era-badge {
     max-width: 130px;
+  }
+}
+
+@media (max-width: 420px) and (max-height: 680px) {
+  #story-card.collapsed:has(#audio-timeline:not([hidden])) .card-subtitle {
+    display: none;
   }
 }

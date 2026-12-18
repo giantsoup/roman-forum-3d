@@ -119,11 +119,35 @@
           <div id="sources"></div>
         </div>
 
-        <nav id="card-nav" class="card-nav" aria-label="Stop navigation">
-          <button id="btn-prev" class="nav-btn secondary" type="button">← Prev</button>
-          <button id="btn-toggle-details" class="nav-btn ghost" type="button">Details</button>
-          <button id="btn-next" class="nav-btn primary" type="button">Next →</button>
-        </nav>
+        <div class="card-controls">
+          <div id="audio-timeline" hidden aria-live="off">
+            <div class="audio-position">
+              <span id="audio-elapsed">0:00</span>
+              <input id="audio-seek" type="range" min="0" max="1" value="0" step="0.1" aria-label="Playback position" />
+              <span id="audio-duration"></span>
+            </div>
+            <div class="audio-speed" role="group" aria-labelledby="audio-speed-label">
+              <span id="audio-speed-label">Speed</span>
+              <button type="button" data-speed="1" aria-pressed="true">1×</button>
+              <button type="button" data-speed="1.25" aria-pressed="false">1.25×</button>
+              <button type="button" data-speed="1.5" aria-pressed="false">1.5×</button>
+              <button type="button" data-speed="2" aria-pressed="false">2×</button>
+            </div>
+          </div>
+          <div id="audio-error" hidden role="alert"></div>
+          <nav id="card-nav" class="card-nav" aria-label="Stop navigation">
+            <button id="btn-prev" class="nav-btn secondary" type="button">← Prev</button>
+            <button id="btn-audio" class="nav-btn audio-btn" type="button">
+              <svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                <path d="M4 3a1.5 1.5 0 0 1 2.3-1.28l11 7a1.5 1.5 0 0 1 0 2.56l-11 7A1.5 1.5 0 0 1 4 17Z"/>
+                <path d="M3 3h5v14H3zm9 0h5v14h-5z"/>
+              </svg>
+              <span>Listen</span>
+            </button>
+            <button id="btn-toggle-details" class="nav-btn ghost" type="button">Details</button>
+            <button id="btn-next" class="nav-btn primary" type="button">Next →</button>
+          </nav>
+        </div>
       </section>
 
       <!-- Slide-Over Route Drawer -->

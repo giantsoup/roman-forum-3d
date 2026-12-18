@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { createPinVisibility } from '../src/scene/pinVisibility.js';
 import { createRoutePath } from '../src/scene/routePath.js';
 import { STOPS } from '../src/data/stops.js';
+import { scriptFor } from './narration.mjs';
 import { secondaryView } from '../src/data/views.js';
 
 // Use a curved test hill to catch routes interpolated only at the waypoints.
@@ -61,6 +62,14 @@ const pdf = execFileSync('unzip', ['-p', 'dist/roman-forum.zip', 'START-HERE.pdf
 assert.deepEqual(pdf, readFileSync('dist/START-HERE.pdf'));
 assert(bundle.includes('id="open-in-browser"'));
 for (const lang of ['en', 'pl']) {
+  const tracks = JSON.parse(readFileSync('src/audio/' + lang + '/tracks.json', 'utf8'));
+  for (const id of [0, ...STOPS.map((stop) => stop.id)]) {
+    const digest = createHash('sha256').update(scriptFor(id, lang).join('\n')).digest('hex');
+    assert.equal(tracks[id].script, digest, `Regenerate the ${lang} narration for stop ${id}`);
+    const clip = readFileSync(`src/audio/${lang}/${id}.mp3`);
+    assert(clip.length > 10000 && clip.length < 500000 && tracks[id].seconds > 10);
+    assert(bundle.includes(clip.toString('base64')), `Missing embedded recording for ${lang} stop ${id}`);
+  }
   const url = 'https://giantsoup.github.io/roman-forum-3d/?lang=' + lang + '&setup=1';
   assert(pdf.includes('/URI (' + url + ')'));
   assert(bundle.replaceAll('&amp;', '&').includes(url));
@@ -83,5 +92,5 @@ for (const [i, stop] of STOPS.entries()) {
   assert(stop.sources.length && stop.sources.every((url) => new URL(url).protocol === 'https:'));
 }
 console.log(
-  'Checked pin occlusion, both languages, stop order, 30 camera views, embedded maps, ZIP contents, iPhone launch links, app manifests and offline checksum.'
+  'Checked pin occlusion, both languages, stop order, 30 camera views, all 32 recordings, embedded maps, ZIP contents, iPhone launch links, app manifests and offline checksum.'
 );

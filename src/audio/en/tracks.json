@@ -1,0 +1,66 @@
+{
+  "0": {
+    "script": "054b2515bddd7072e900feddc1e2b4c55df630a356eb5f206eadc30b9d9930e5",
+    "seconds": 67.09
+  },
+  "1": {
+    "script": "995a2881fecb003dda4911f8348f5fc614ea1c3db3d482e71b7c38ecdd23a275",
+    "seconds": 50.74
+  },
+  "2": {
+    "script": "994f1dbf6b43ada9ada966ce21ba90afe07279e0c4469895900d84cd2a907356",
+    "seconds": 40.81
+  },
+  "3": {
+    "script": "2f74ab926512b1cdc9c547ab7ebd5ab5e493214153182f0edf8fe93bc5f872fb",
+    "seconds": 38.36
+  },
+  "4": {
+    "script": "6f50dcd0106d6e1c41368ea01d78383fc4020e51b6d34caf9cef4479962ab4ba",
+    "seconds": 41.26
+  },
+  "5": {
+    "script": "3bc81e6b38d5c7c51a60afa0bab8335f335ce8c5994ac0fb3d21474f5bf69611",
+    "seconds": 35.71
+  },
+  "6": {
+    "script": "2850c6248ba118387cec84abe1755cb9ed0843ddf0aba97dd4288ab23b0a0a0c",
+    "seconds": 44.54
+  },
+  "7": {
+    "script": "3e7f32c3182b887772225f5e9dc2c909987f90609cd5b7f5692ed022ce4a4b12",
+    "seconds": 45.3
+  },
+  "8": {
+    "script": "e1c3a71a29a73a0d4b190066aafc3e92231114b3293230dca87103c2bfc42f5e",
+    "seconds": 44.11
+  },
+  "9": {
+    "script": "bbea30a11621a027b983aaca5309e7b62da21e40023e49f90d6a43c777a4f5da",
+    "seconds": 43.48
+  },
+  "10": {
+    "script": "a9e7f0949c1cc7d8dd5a1a7f9f17fd0a5b666b0425e60994e93bad1ada813865",
+    "seconds": 43.39
+  },
+  "11": {
+    "script": "579eb9390167a0a9595793c18095149d4328aac9ac18e1a915f296bf92786fdb",
+    "seconds": 44.87
+  },
+  "12": {
+    "script": "0017ad0f690533709a695788c25933f1779b45233e29f2f6e73aa19fc7b25a21",
+    "seconds": 44.37
+  },
+  "13": {
+    "script": "fd9f617ec0aa3e7a3dbdd4cc30cdeecbb3e322eef8e4ab19c1c899199bf99994",
+    "seconds": 48.28
+  },
+  "14": {
+    "script": "9c6f9573902641182c220f105451b84ff23daf1c913eb411f798c3445bb269b2",
+    "seconds": 50.02
+  },
+  "15": {
+    "script": "e6b137508f2be737c4a63e8b282f69007daa0d98d8c9ad45c546320fc2eae275",
+    "seconds": 52.35
+  }
+}

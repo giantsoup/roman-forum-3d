@@ -1,3 +1,4 @@
+import { setNarration } from './narration.js';
 import { secondaryView } from './data/views.js';
 import { saveOffline, showOffline } from './offline.js';
 import { texturesReady } from './scene/textures.js';
@@ -646,6 +647,8 @@ function renderUI() {
     btnNext.textContent = txt.next;
     btnNext.disabled = stop.id >= STOPS.length;
   }
+
+  setNarration(state.lang, state.activeStopId ?? 0, cardTitle.textContent);
 
   const sources = STOPS.find((s) => s.id === state.activeStopId)?.sources || [
     'https://colosseo.it/en/opening-times-and-tickets/',
