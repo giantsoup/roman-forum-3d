@@ -1,3 +1,5 @@
+import { groundTexture, addSurroundings } from './landscape.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as THREE from 'three';
 
 function smoothstep(edge0, edge1, x) {
@@ -6,7 +8,7 @@ function smoothstep(edge0, edge1, x) {
 }
 
 /**
- * Continuous elevation model matching real Rome topography:
+ * Schematic elevation model:
  * - Forum Valley floor: y ≈ 0 (x: -66..16, z: -34..18)
  * - Velian Ridge (Arch of Titus & Basilica of Maxentius): rises gently to y ≈ 6.2 around x=48
  * - Colosseum Valley: slopes back to y ≈ 2.0 at x=95..120
@@ -83,10 +85,10 @@ export function createTerrain(mats) {
   const pos = geo.attributes.position;
   const colors = new Float32Array(pos.count * 3);
   const cSand = new THREE.Color(0xdcc8a2);      // warm dusty Forum earth
-  const cGrass = new THREE.Color(0x889b62);     // sunlit Mediterranean grass
-  const cHillGrass = new THREE.Color(0x6e854d); // lush Palatine & Farnese green
+  const cGrass = new THREE.Color(0x81924d);     // sunlit Mediterranean grass
+  const cHillGrass = new THREE.Color(0x829653); // lush Palatine & Farnese green
   const cSlope = new THREE.Color(0xb89b72);     // warm ochre tuff cliffs
-  const cCircus = new THREE.Color(0x95a46d);    // grassy Circus Maximus valley
+  const cCircus = new THREE.Color(0x87984e);    // grassy Circus Maximus valley
   const tmp = new THREE.Color();
 
   for (let i = 0; i < pos.count; i++) {
@@ -123,6 +125,7 @@ export function createTerrain(mats) {
 
   const terrainMat = new THREE.MeshStandardMaterial({
     vertexColors: true,
+    map: groundTexture(),
     roughness: 0.94,
     metalness: 0.0
   });
@@ -133,8 +136,11 @@ export function createTerrain(mats) {
   // Forum Piazza travertine stone pavement
   const piazzaGeo = new THREE.PlaneGeometry(58, 22);
   piazzaGeo.rotateX(-Math.PI / 2);
+  const pavement = mats.now.travertine.map.clone();
+  pavement.repeat.set(6, 2.25);
   const piazzaMat = new THREE.MeshStandardMaterial({
-    color: 0xe6dac1,
+    color: 0xfff8e9,
+    map: pavement,
     roughness: 0.88
   });
   const piazza = new THREE.Mesh(piazzaGeo, piazzaMat);
@@ -161,14 +167,15 @@ export function createTerrain(mats) {
 
   // Secondary Palatine walking path (Via di San Gregorio -> Stadium -> Domus Flavia -> Farnese -> Arch of Titus)
   const palPathPts = [
+    [89, 19],
     [84, 30],
     [74, 36],
     [66, 52],
-    [54, 68],
-    [40, 66],
-    [24, 74],
-    [14, 62],
-    [6, 48],
+    [56, 49],
+    [40, 47],
+    [25, 57],
+    [12, 59],
+    [-5, 52],
     [-6, 36],
     [-12, 29],
     [8, 24],
@@ -220,6 +227,7 @@ export function createTerrain(mats) {
 
   // Instanced Mediterranean Stone Pines (Pinus pinea) & Italian Cypresses
   group.add(createMediterraneanTrees());
+  addSurroundings(group, getTerrainHeight);
 
   return group;
 }
@@ -252,7 +260,7 @@ function createRoadRibbon(points, width, material) {
       const b = a + 1;
       const c = a + 2;
       const d = a + 3;
-      indices.push(a, c, b, b, c, d);
+      indices.push(a, b, c, b, d, c);
     }
   }
 
@@ -277,27 +285,37 @@ function createMediterraneanTrees() {
     [-16, 48], [-22, 34], [-26, 22], [18, 34], [34, 32],
     [54, 24], [62, 18], [80, -24], [58, -32], [14, -36],
     [-18, -40], [-60, -38], [-76, 12], [-56, 24], [-38, 28],
-    [24, 22], [44, 22], [72, 62], [68, 76]
+    [24, 22], [48, 22], [72, 62], [68, 76],
+    ...Array.from({length: 31}, (_,i) => [i*5.4-81,-49+Math.sin(i*27)*5]),
+    ...Array.from({length: 23}, (_,i) => [-34-Math.sin(i*37)*7,28+i*2.9]),
+    ...Array.from({length: 23}, (_,i) => [97+Math.sin(i*13)*8,22+i*3.2]),
+    ...Array.from({length: 19}, (_,i) => [-20+i*4.3,91+Math.sin(i*76)*3])
   ];
 
   // Tall slender Italian cypresses (Farnese Gardens, Via di San Gregorio, Vestals edge)
   const cypressCoords = [
     [76, 31], [72, 33], [79, 39], [68, 39],
     [-18, 28], [-15, 26], [-8, 26], [-5, 28], [-14, 35], [-8, 35],
-    [-20, 38], [-2, 38], [22, 18], [14, 18], [4, 18],
+    [-20, 38], [-2, 38], [22, 21], [14, 21], [4, 21],
     [36, 44], [28, 46], [-26, 46], [-24, 54], [56, 78],
-    [86, 18], [88, 32], [58, -18], [16, -24]
+    [81, 16], [97, 32], [58, -18], [16, -24]
   ];
 
   const trunkMat = new THREE.MeshStandardMaterial({ color: 0x6e4e35, roughness: 0.95 });
-  const pineCrownMat = new THREE.MeshStandardMaterial({ color: 0x3f6336, roughness: 0.88 });
+  const pineCrownMat = new THREE.MeshStandardMaterial({ color: 0x547c43, flatShading:true, roughness: 0.88 });
   const cypressMat = new THREE.MeshStandardMaterial({ color: 0x2f5130, roughness: 0.9 });
 
   // Stone Pine instanced meshes
-  const pineTrunkGeo = new THREE.CylinderGeometry(0.22, 0.36, 4.6, 6);
-  pineTrunkGeo.translate(0, 2.3, 0);
-  const pineCrownGeo = new THREE.CylinderGeometry(2.6, 1.5, 1.8, 9);
-  pineCrownGeo.translate(0, 5.1, 0);
+  const pineTrunkGeo = new THREE.CylinderGeometry(0.22, 0.36, 6.0, 6);
+  pineTrunkGeo.translate(0, 1.6, 0);
+  const pineCrownGeo = mergeGeometries(Array.from({length:6}, (_,i) => {
+    const a = i*2*Math.PI/5;
+    const lobe = new THREE.IcosahedronGeometry(1,0);
+    lobe.scale(1.86,1.08,1.66);
+    lobe.rotateY(a);
+    lobe.translate(i?1.5*Math.cos(a):0, i?5.1+.27*Math.sin(i*14):5.9, i?1.5*Math.sin(a):0);
+    return lobe;
+  }));
 
   const pineTrunks = new THREE.InstancedMesh(pineTrunkGeo, trunkMat, pineCoords.length);
   const pineCrowns = new THREE.InstancedMesh(pineCrownGeo, pineCrownMat, pineCoords.length);
@@ -305,7 +323,7 @@ function createMediterraneanTrees() {
 
   const dummy = new THREE.Object3D();
   pineCoords.forEach(([x, z], idx) => {
-    const y = getTerrainHeight(x, z);
+    const y = Math.min(getTerrainHeight(x, z),getTerrainHeight(x+1.5,z),getTerrainHeight(x-1.5,z),getTerrainHeight(x,z-1.5),getTerrainHeight(x,z+1.5));
     const s = 0.85 + ((idx * 17) % 10) * 0.04;
     dummy.position.set(x, y - 0.15, z);
     dummy.scale.set(s, s, s);
@@ -313,11 +331,12 @@ function createMediterraneanTrees() {
     dummy.updateMatrix();
     pineTrunks.setMatrixAt(idx, dummy.matrix);
     pineCrowns.setMatrixAt(idx, dummy.matrix);
+    pineCrowns.setColorAt(idx, new THREE.Color([0xf2efbe,0xced9cc,0xe9ffc1,0xc1e5e2][idx%4]));
   });
   treeGroup.add(pineTrunks, pineCrowns);
 
   // Cypress instanced meshes
-  const cypGeo = new THREE.ConeGeometry(0.75, 5.6, 7);
+  const cypGeo = new THREE.LatheGeometry([[.08,-2.8],[.64,-2.3],[.8,-1],[.58,1.2],[.22,2.7],[0,3.3]].map(p => new THREE.Vector2(...p)),8);
   cypGeo.translate(0, 3.0, 0);
   const cypTrunkGeo = new THREE.CylinderGeometry(0.14, 0.2, 1.0, 5);
   cypTrunkGeo.translate(0, 0.5, 0);
@@ -327,7 +346,7 @@ function createMediterraneanTrees() {
   cypCrowns.castShadow = true;
 
   cypressCoords.forEach(([x, z], idx) => {
-    const y = getTerrainHeight(x, z);
+    const y = Math.min(getTerrainHeight(x, z),getTerrainHeight(x+1.5,z),getTerrainHeight(x-1.5,z),getTerrainHeight(x,z-1.5),getTerrainHeight(x,z+1.5));
     const s = 0.82 + ((idx * 13) % 8) * 0.05;
     dummy.position.set(x, y - 0.1, z);
     dummy.scale.set(s, s, s);

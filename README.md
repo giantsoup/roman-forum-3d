@@ -6,6 +6,8 @@ Interactive, mobile-first bilingual (**English / Polski**) 3D walkthrough of the
 - **Polski**: `https://giantsoup.github.io/roman-forum-3d/?lang=pl`
 
 ## Features
-- **15-stop ~2-hour walking loop** starting from Via di San Gregorio Gate across Palatine Hill and descending through Via Sacra into the Roman Forum valley.
+- **15-stop walk of about two hours** starting from Via di San Gregorio Gate across Palatine Hill and descending through Via Sacra into the Roman Forum valley.
 - **3-State "Then vs. Now" Mode**: Switch seamlessly between **Now** (`Dziś`), **Blend** (`Miks`), and **Ancient** (`Antyk`).
-- **Mobile-optimized & Offline-ready**: Single self-contained HTML bundle with outdoor-readable travertine UI, touch orbit/zoom, live compass orientation, and automatic language detection.
+- **Mobile-optimized & Offline-ready**: Single self-contained HTML bundle with outdoor-readable travertine UI, touch orbit/zoom, camera compass, and automatic language detection.
+
+The route is schematic. The Ancient view combines multiple periods. Open Story or Opis for sources at each stop. Follow posted paths and current park notices on site.

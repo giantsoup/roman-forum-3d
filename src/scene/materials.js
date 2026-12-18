@@ -112,7 +112,7 @@ function createBasaltRoadTexture() {
         ctx.fill();
       }
     }
-  }, 4, 24);
+  }, 1, 3);
 }
 
 export function createMaterials() {
@@ -177,7 +177,7 @@ export function createMaterials() {
       metalness: 0.0
     }),
     water: new THREE.MeshStandardMaterial({
-      color: 0x4f9da6,
+      color: 0x388d96,
       roughness: 0.18,
       metalness: 0.15
     }),
@@ -188,7 +188,7 @@ export function createMaterials() {
     }),
     basaltRoad: new THREE.MeshStandardMaterial({
       map: basaltTex,
-      color: 0x9e9588,
+      color: 0xc8bfb4,
       roughness: 0.92
     }),
     flowerRed: new THREE.MeshStandardMaterial({
@@ -238,7 +238,7 @@ export function createMaterials() {
     }),
     roof: new THREE.MeshStandardMaterial({
       map: roofTex,
-      color: 0xd1613b,
+      color: 0xffddbc,
       roughness: 0.72,
       metalness: 0.04,
       transparent: true,
@@ -255,11 +255,6 @@ export function createMaterials() {
     frescoRed: new THREE.MeshStandardMaterial({
       color: 0xa63c2c,
       roughness: 0.7,
-      transparent: true,
-      opacity: 0
-    }),
-    flame: new THREE.MeshBasicMaterial({
-      color: 0xffa62b,
       transparent: true,
       opacity: 0
     })
@@ -299,18 +294,14 @@ export function createMaterials() {
     const ghostFactor = Math.sin(Math.min(1, eraValue) * Math.PI); // 0 at 0, 1 at 0.5, 0 at 1
     let opacity;
     if (eraValue <= 0.5) {
-      opacity = THREE.MathUtils.lerp(0.0, 0.44, eraValue / 0.5);
+      opacity = THREE.MathUtils.lerp(0.0, 0.22, eraValue / 0.5);
     } else {
-      opacity = THREE.MathUtils.lerp(0.44, 1.0, (eraValue - 0.5) / 0.5);
+      opacity = THREE.MathUtils.lerp(0.22, 1.0, (eraValue - 0.5) / 0.5);
     }
     const isSolid = eraValue >= 0.94;
 
     Object.entries(ancient).forEach(([key, mat]) => {
       const base = ancientBaseColors.get(mat);
-      if (key === 'flame') {
-        mat.opacity = Math.min(1, eraValue * 1.4);
-        return;
-      }
       mat.opacity = opacity;
       mat.transparent = !isSolid;
       mat.depthWrite = isSolid;
@@ -319,7 +310,7 @@ export function createMaterials() {
       if (mat.emissive) {
         mat.emissive.copy(zeroEmissive).lerp(ghostEmissive, ghostFactor * 0.36);
       }
-      mat.needsUpdate = false;
+
     });
   }
 

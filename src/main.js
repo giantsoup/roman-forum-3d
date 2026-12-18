@@ -1,3 +1,4 @@
+import { batchLandmarks } from './scene/batch.js';
 import './style.css';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
@@ -103,16 +104,18 @@ const renderer = new THREE.WebGLRenderer({
   antialias: true,
   powerPreference: 'high-performance'
 });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.65));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.shadowMap.autoUpdate = false;
+renderer.shadowMap.needsUpdate = true;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.06;
+renderer.toneMappingExposure = 1.18;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xcce0f0);
-scene.fog = new THREE.FogExp2(0xd8e2ea, 0.0028);
+scene.fog = new THREE.FogExp2(0xf3e6d3, 0.00195);
 
 // Warm Italian afternoon sky dome
 {
@@ -121,8 +124,8 @@ scene.fog = new THREE.FogExp2(0xd8e2ea, 0.0028);
     side: THREE.BackSide,
     depthWrite: false,
     uniforms: {
-      topColor: { value: new THREE.Color(0x6da4d8) },
-      horizonColor: { value: new THREE.Color(0xf2e4cc) }
+      topColor: { value: new THREE.Color(0x2a83c1) },
+      horizonColor: { value: new THREE.Color(0xfff3df) }
     },
     vertexShader: `
       varying vec3 vWorldPos;
@@ -137,9 +140,10 @@ scene.fog = new THREE.FogExp2(0xd8e2ea, 0.0028);
       uniform vec3 horizonColor;
       varying vec3 vWorldPos;
       void main() {
-        float h = normalize(vWorldPos).y;
-        float t = pow(max(h, 0.0), 0.55);
+        float h = normalize(vWorldPos - cameraPosition).y;
+        float t = pow(max(h, 0.0), 0.33);
         gl_FragColor = vec4(mix(horizonColor, topColor, t), 1.0);
+        #include <colorspace_fragment>
       }
     `
   });
@@ -155,7 +159,11 @@ function adjustCamForViewport(camArr, targetArr) {
   const aspect = window.innerWidth / Math.max(1, window.innerHeight);
   if (aspect >= 0.85) return camArr;
   // Pull back cleanly in portrait so full monuments & ancient roofs stay framed
-  const pull = 1.48;
+  if (camArr === OVERVIEW_VIEW.cam) {
+    const size = Math.max(1, .455/aspect, 720/innerHeight);
+    return [10+166*size, 6+222*size, 18+30*size];
+  }
+  const pull = Math.max(1.05, 0.64 / aspect);
   return [
     targetArr[0] + (camArr[0] - targetArr[0]) * pull,
     targetArr[1] + (camArr[1] - targetArr[1]) * (pull * 0.92),
@@ -177,26 +185,29 @@ controls.dampingFactor = 0.08;
 controls.maxPolarAngle = Math.PI * 0.465;
 controls.minPolarAngle = 0.16;
 controls.minDistance = 12;
-controls.maxDistance = 240;
+controls.maxDistance = 390;
 controls.target.set(...OVERVIEW_VIEW.target);
 controls.update();
 
 // Warm sunlit lighting rig
-const hemiLight = new THREE.HemisphereLight(0xfef8ec, 0x9b8668, 0.95);
+const hemiLight = new THREE.HemisphereLight(0xfff9ef, 0xcebbaa, 1.16);
 scene.add(hemiLight);
 
-const sunLight = new THREE.DirectionalLight(0xfff1d6, 1.65);
-sunLight.position.set(78, 115, 62);
+const sunLight = new THREE.DirectionalLight(0xffedd1, 2.08);
+sunLight.position.set(72, 98, 66);
 sunLight.castShadow = true;
-sunLight.shadow.mapSize.set(1024, 1024);
+const shadowSize = innerWidth < 820 ? 1536 : 2048;
+sunLight.shadow.mapSize.set(shadowSize, shadowSize);
 sunLight.shadow.camera.near = 20;
 sunLight.shadow.camera.far = 320;
-const d = 135;
+const d = 118;
 sunLight.shadow.camera.left = -d;
 sunLight.shadow.camera.right = d;
 sunLight.shadow.camera.top = d;
 sunLight.shadow.camera.bottom = -d;
-sunLight.shadow.bias = -0.0006;
+sunLight.shadow.bias = -0.00018;
+sunLight.shadow.normalBias = 0.07;
+sunLight.shadow.radius = 1.4;
 scene.add(sunLight);
 
 const fillLight = new THREE.DirectionalLight(0xc2dcf2, 0.35);
@@ -209,6 +220,7 @@ const terrain = createTerrain(mats);
 scene.add(terrain);
 
 const landmarks = createLandmarks(mats);
+batchLandmarks(landmarks);
 scene.add(landmarks.root);
 
 const routePath = createRoutePath();
@@ -236,8 +248,9 @@ function flyTo(camArr, targetArr, duration = 950) {
   camAnim.fromTarget.copy(controls.target);
   camAnim.toTarget.set(...targetArr);
   camAnim.startTime = performance.now();
-  camAnim.duration = duration;
+  camAnim.duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : duration;
   camAnim.active = true;
+  scheduleFrame();
 }
 
 // Cancel fly-through smoothly if user starts orbiting manually
@@ -283,17 +296,22 @@ function updateProjectedPins() {
   const w = window.innerWidth;
   const h = window.innerHeight;
   const topSafe = 95;
-  const bottomSafe = state.cardExpanded ? h - 220 : h - 185;
+  const bottomSafe = w >= 820 ? h - 20 : h - 185;
 
+  const used = [];
   for (const rec of pinRecords) {
     projVec.copy(rec.worldPos).project(camera);
     const inFront = projVec.z >= -1 && projVec.z <= 1;
     const sx = (projVec.x * 0.5 + 0.5) * w;
-    const sy = (-projVec.y * 0.5 + 0.5) * h;
-
-    const visible = inFront && sx > 18 && sx < w - 18 && sy > topSafe && sy < bottomSafe;
+    let sy = (-projVec.y * 0.5 + 0.5) * h;
+    const anchor = sy;
+    for (let attempt=0; attempt<6 && used.some(([x,y])=>Math.hypot(x-sx,y-sy)<31); attempt++) {
+      sy = anchor + (attempt % 2 ? 1 : -1) * (1 + Math.floor(attempt/2)) * 32;
+    }
+    const visible = !state.activeStopId && inFront && sx > 18 && sx < w - 18 && sy > topSafe && sy < bottomSafe;
     rec.el.style.display = visible ? 'inline-flex' : 'none';
     if (visible) {
+      used.push([sx, sy]);
       rec.el.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -100%)`;
       const dist = camera.position.distanceTo(rec.worldPos);
       rec.el.classList.toggle('distant', dist > 115 && state.activeStopId !== rec.stop.id);
@@ -305,7 +323,7 @@ function updateProjectedPins() {
     const inFront = projVec.z >= -1 && projVec.z <= 1;
     const sx = (projVec.x * 0.5 + 0.5) * w;
     const sy = (-projVec.y * 0.5 + 0.5) * h;
-    const visible = inFront && sx > 34 && sx < w - 34 && sy > topSafe && sy < bottomSafe;
+    const visible = !state.activeStopId && !used.some(([x,y])=>Math.abs(x-sx)<78 && Math.abs(y-sy)<27) && inFront && sx > 54 && sx < w - 54 && sy > topSafe && sy < bottomSafe;
     tag.el.style.display = visible ? 'block' : 'none';
     if (visible) {
       tag.el.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -100%)`;
@@ -337,7 +355,7 @@ canvas.addEventListener('pointerup', (e) => {
   pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
   pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
   raycaster.setFromCamera(pointerNDC, camera);
-  const hits = raycaster.intersectObjects(landmarks.pickableMeshes, false);
+  const hits = raycaster.intersectObjects(landmarks.pickableMeshes.filter(m => m.parent.visible), false);
   if (hits.length > 0) {
     const stopId = hits[0].object.userData.stopId;
     if (stopId) {
@@ -354,6 +372,7 @@ function t() {
 }
 
 function setEra(mode) {
+  scheduleFrame();
   state.eraMode = mode;
   state.eraTarget = mode === 'now' ? 0.0 : mode === 'blend' ? 0.5 : 1.0;
 
@@ -374,6 +393,7 @@ function updateEraBadge() {
 
 function setCardExpanded(expanded) {
   state.cardExpanded = expanded;
+  if (!state.activeStopId) scheduleFrame();
   storyCard.classList.toggle('collapsed', !expanded);
   cardHandleZone.setAttribute('aria-expanded', String(expanded));
   btnToggleDetails.textContent = expanded ? t().detailsLess : t().detailsMore;
@@ -387,16 +407,16 @@ function setDrawerOpen(open) {
 
 function selectStop(stopId, shouldFly = true) {
   state.activeStopId = stopId;
+  document.getElementById('card-body').scrollTop = 0;
+  scheduleFrame();
   if (stopId != null) {
     state.visited.add(stopId);
     saveVisited(state.visited);
     const stop = STOPS.find((s) => s.id === stopId);
-    routePath.setActiveStop(stop);
     if (shouldFly && stop) {
       flyTo(stop.cam, stop.target);
     }
   } else {
-    routePath.setActiveStop(null);
     if (shouldFly) {
       flyTo(OVERVIEW_VIEW.cam, OVERVIEW_VIEW.target);
     }
@@ -468,6 +488,17 @@ function renderDrawer() {
 function renderUI() {
   const txt = t();
   document.title = txt.pageTitle;
+  document.documentElement.lang = state.lang;
+  const pl = state.lang === 'pl';
+  for (const [id,enText,plText] of [
+    ['btn-drawer','Open stops','Pokaż przystanki'],
+    ['btn-close-drawer','Close','Zamknij'],
+    ['era-switcher','Historical view','Widok historyczny'],
+    ['card-nav','Stop navigation','Wybór przystanku'],
+    ['route-drawer','Stops','Przystanki'],
+    ['btn-expand','Toggle story','Rozwiń lub zwiń opis'],
+    ['scene-canvas','Interactive 3D model','Interaktywny model 3D']
+  ]) document.getElementById(id).setAttribute('aria-label',pl ? plText : enText);
 
   // Top bar labels
   btnLang.textContent = txt.langButton;
@@ -528,6 +559,20 @@ function renderUI() {
     btnNext.disabled = stop.id >= STOPS.length;
   }
 
+  const sources = STOPS.find(s => s.id === state.activeStopId)?.sources ||
+    ['https://colosseo.it/en/opening-times-and-tickets/', 'https://colosseo.it/en/how-to-get-here/'];
+  const refs = document.getElementById('sources');
+  refs.textContent = state.lang === 'pl' ? 'Źródła' : 'Sources';
+  sources.forEach((url, index) => {
+    const link = document.createElement('a');
+    link.href = url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.textContent = state.activeStopId
+      ? (index + 1) + '. ' + new URL(url).hostname.replace(/^www\./, '')
+      : (state.lang === 'pl' ? ['Godziny otwarcia', 'Wejścia'] : ['Park hours', 'Entrances'])[index];
+    refs.append(link);
+  });
   renderDrawer();
 }
 
@@ -617,7 +662,9 @@ window.addEventListener('keydown', (e) => {
 window.addEventListener('resize', () => {
   camera.fov = getResponsiveFov();
   camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
+  frameView();
+  const view = STOPS.find(s => s.id === state.activeStopId) || OVERVIEW_VIEW;
+  flyTo(view.cam, view.target, 300);
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
@@ -638,6 +685,22 @@ function updateCompass() {
   compassLabel.textContent = dirs[Math.round(norm / 45) % 8];
 }
 
+let pendingFrame = 0, lastShadowEra = false;
+function scheduleFrame() {
+  if (!pendingFrame) pendingFrame = requestAnimationFrame(animate);
+}
+controls.addEventListener('change', scheduleFrame);
+canvas.addEventListener('webglcontextrestored', () => {
+  renderer.shadowMap.needsUpdate = true;
+  scheduleFrame();
+});
+window.addEventListener('pageshow', scheduleFrame);
+function frameView() {
+  camera.setViewOffset(innerWidth, innerHeight, 0, innerWidth < 820 ? innerHeight * .075 : 0, innerWidth, innerHeight);
+  scheduleFrame();
+}
+frameView();
+
 // Initialize from optional deep-link query params (?stop=7&era=blend)
 {
   const params = new URLSearchParams(window.location.search);
@@ -652,7 +715,6 @@ function updateCompass() {
     const stop = STOPS.find((s) => s.id === stopParam);
     state.activeStopId = stopParam;
     state.visited.add(stopParam);
-    routePath.setActiveStop(stop);
     camera.position.set(...adjustCamForViewport(stop.cam, stop.target));
     controls.target.set(...stop.target);
     controls.update();
@@ -661,11 +723,8 @@ function updateCompass() {
 
 renderUI();
 
-const clock = new THREE.Clock();
-
 function animate() {
-  requestAnimationFrame(animate);
-  const elapsed = clock.getElapsedTime();
+  pendingFrame = 0;
 
   // Smooth camera fly-through
   if (camAnim.active) {
@@ -673,26 +732,36 @@ function animate() {
     const ease = rawT < 0.5 ? 4 * rawT * rawT * rawT : 1 - Math.pow(-2 * rawT + 2, 3) / 2;
     camera.position.lerpVectors(camAnim.fromPos, camAnim.toPos, ease);
     controls.target.lerpVectors(camAnim.fromTarget, camAnim.toTarget, ease);
+    const lift = Math.min(24, camAnim.fromPos.distanceTo(camAnim.toPos) * .31);
+    camera.position.y += Math.sin(ease * Math.PI) * lift;
     if (rawT >= 1) camAnim.active = false;
   }
 
-  controls.update();
+  const moved = controls.update();
 
   // Smoothly interpolate Then vs. Now transition
-  if (Math.abs(state.eraTarget - state.eraCurrent) > 0.002) {
-    state.eraCurrent += (state.eraTarget - state.eraCurrent) * 0.12;
+  if (state.eraTarget !== state.eraCurrent) {
+    state.eraCurrent += (state.eraTarget - state.eraCurrent) * 0.21;
     if (Math.abs(state.eraTarget - state.eraCurrent) <= 0.003) {
       state.eraCurrent = state.eraTarget;
     }
     mats.updateEraMaterials(state.eraCurrent, landmarks.ancientGroups, landmarks.ruinOnlyGroups);
   }
 
-  landmarks.animate(elapsed);
-  routePath.animate(elapsed);
+  const shadowEra = state.eraCurrent > .94;
+  if (shadowEra !== lastShadowEra) {
+    renderer.shadowMap.needsUpdate = true;
+    lastShadowEra = shadowEra;
+  }
+  for (const layer of landmarks.ancientGroups) {
+    for (const mesh of layer.children) mesh.castShadow = shadowEra;
+  }
+  routePath.group.visible = state.activeStopId == null;
+  if (moved || camAnim.active || state.eraCurrent !== state.eraTarget) scheduleFrame();
 
   renderer.render(scene, camera);
   updateProjectedPins();
   updateCompass();
 }
 
-animate();
+scheduleFrame();
