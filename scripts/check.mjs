@@ -1,10 +1,14 @@
+import { chapters } from '../src/data/chapters.js';
+import { walking } from '../src/data/walking.js';
 import assert from 'node:assert/strict';
 import { runInNewContext } from 'node:vm';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import * as THREE from 'three';
-import { getTerrainHeight } from '../src/scene/terrain.js';
+import { getTerrainHeight, createMediterraneanTrees } from '../src/scene/terrain.js';
+import { addGroundDetails } from '../src/scene/grounds.js';
+import { addStreetDetails } from '../src/scene/streets.js';
 import { createLandmarks } from '../src/scene/landmarks.js';
 import { batchLandmarks } from '../src/scene/batch.js';
 import { createMaterials } from '../src/scene/materials.js';
@@ -14,7 +18,7 @@ import { STOPS } from '../src/data/stops.js';
 import { scriptFor, sectionsFor } from './narration.mjs';
 import { addNorthFrontage } from '../src/scene/northFrontage.js';
 import { addCityBlocks } from '../src/scene/cityBlocks.js';
-import { site } from '../src/data/site.js';
+import { site, walkSections } from '../src/data/site.js';
 import { streets } from '../src/data/streets.js';
 import { secondaryView, cameraPosition, streetViews } from '../src/data/views.js';
 
@@ -94,13 +98,42 @@ for (const side of [-1, 1]) {
   assert(depths[1] > depths[0] + 0.45 && depths[1] < 4);
 }
 const landmarks = createPinVisibility([model.root]);
-// Test each segment at its rendered height, including the approach through the gate.
+// Check the illustrated approaches at walking height, including both sides
+// of the line. These are model constraints, not real-world accessibility data.
+const surroundings = new THREE.Group();
+addGroundDetails(surroundings, getTerrainHeight);
+addStreetDetails(surroundings, getTerrainHeight);
+surroundings.add(createMediterraneanTrees());
+const obstacles = createPinVisibility([model.root, surroundings]);
 const walk = createRoutePath(getTerrainHeight, 1).group.children[0].geometry.attributes;
+let previous,
+  sections = 0;
 for (let i = 0; i < walk.instanceStart.count; i++) {
   const a = new THREE.Vector3().fromBufferAttribute(walk.instanceStart, i);
   const b = new THREE.Vector3().fromBufferAttribute(walk.instanceEnd, i);
-  assert(!landmarks.blocked(a, b), `Route crosses masonry at sample ${i}`);
+  if (!previous || previous.distanceTo(a) > 0.01) sections++;
+  previous = b;
+  const span = Math.hypot(a.x - b.x, a.z - b.z);
+  assert(span > 0 && span < 0.6 && Math.abs(a.y - b.y) < 0.24 * span, 'Route jumps or crosses a steep bank');
+  for (const [x, z, clearance] of [
+    [...site.constantine.slice(0, 2), 5],
+    [...site.titus.slice(0, 2), 5],
+    [...site.severus.slice(0, 2), 5]
+  ]) {
+    assert(Math.hypot(x - a.x, z - a.z) > clearance, 'Keep the walk outside the arches');
+  }
+  for (const lateral of [-0.15, 0, 0.15]) {
+    for (const height of [-0.2, 0, 0.22]) {
+      const offset = new THREE.Vector3(b.z - a.z, 0, a.x - b.x).multiplyScalar(lateral / span);
+      offset.y = height;
+      assert(
+        !obstacles.blocked(a.clone().add(offset), b.clone().add(offset)),
+        `Route obstructed at sample ${i}`
+      );
+    }
+  }
 }
+assert.equal(sections, walkSections.length, 'Do not bridge unsigned links between approaches');
 const camera = new THREE.PerspectiveCamera(46, 1);
 const ray = new THREE.Raycaster();
 for (const era of [0, 1]) {
@@ -282,7 +315,12 @@ for (const lang of ['en', 'pl']) {
     if (id) {
       assert.equal(starts.story, 0);
       assert(starts.facts > 0 && starts.visit > starts.facts && seconds > starts.visit);
-      assert.equal(sectionsFor(id, lang).facts.length, 3);
+      const parts = sectionsFor(id, lang);
+      assert.equal(parts.facts.length, 4);
+      for (const name of ['story', 'facts', 'visit']) {
+        assert.equal(parts[name][0], chapters[lang][name] + '.');
+      }
+      assert(walking[id][lang].length && parts.visit.length === 4);
     }
     const digest = createHash('sha256').update(scriptFor(id, lang).join('\n')).digest('hex');
     assert.equal(tracks[id].script, digest, `Regenerate the ${lang} narration for stop ${id}`);

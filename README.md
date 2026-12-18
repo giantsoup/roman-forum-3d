@@ -10,10 +10,24 @@ The 15 stops start near Via di San Gregorio, cross the Palatine and descend alon
 - Select a numbered marker, a monument or a stop in the route menu. Swipe with one finger to circle it. Pinch to zoom while keeping the same center.
 - Tap the ground to focus there. Press and hold a detail for half a second, then lift your finger to orbit that exact point.
 - Tap **Unlock** or **Odblokuj** to pan with one finger without leaving the story. **Lock here** or **Zablokuj** resumes orbiting around the center of the view. The overview button returns to the full map.
-- Open **Story** or **Opis** at a stop to start at a specific chapter. Choose **History**, **Fun facts** or **On site** (**Historia**, **Ciekawostki** or **Na miejscu**). Each button starts the audio at the time shown and brings the matching text into view.
+- Open **Story** or **Opis** at a stop to start at a specific chapter. Choose **History**, **Fun facts** or **On site** (**Historia**, **Ciekawostki** or **Na miejscu**). Each button jumps to the spoken heading and brings the matching text into view. During continuous playback there is a 1.9-second pause before each new section and a shorter pause after its heading.
 - Tap **Listen** or **Słuchaj** on the map or any stop to hear the whole story. Every numbered stop includes its history, why it mattered, three facts and details to look for on site. Pause and resume or drag the slider to replay a passage. Choose 1×, 1.25×, 1.5× or 2× while playing or paused. The player keeps the pitch steady and remembers your speed if storage is available. Changing stops or languages ends playback.
 - Switch between present ruins, a gold reconstruction overlay, and the reconstructed buildings. The sun switches lighting, the camera changes viewpoint and the four corners hide the guide. Tap the remaining button to restore it.
 - Try [Titus’s relief at sunset](https://giantsoup.github.io/roman-forum-3d/?stop=6&angle=2&light=sunset) or [the reconstructed palace court](https://giantsoup.github.io/roman-forum-3d/?stop=4&era=ancient).
+
+## Walking between stops
+
+Pins show the monuments. The dashed lines illustrate outdoor approaches. Where a line ends, follow park signs to the next viewpoint. The park’s [visitor paths](https://colosseo.it/en/the-park-for-all-services/), [entrances](https://colosseo.it/en/how-to-get-here/) and [Palatine itinerary](https://colosseo.it/sito/wp-content/uploads/2021/02/Abitare-sul-PALATINO.pdf#page=1) identify destinations but do not establish every turn or confirm same-day access.
+
+- **1–5** View Constantine’s arch from outside the fence, then enter at Via di San Gregorio 30. Use signed paths to look down on the [stadium](https://colosseo.it/en/marvels/palatine-stadium/) and palace ruins. The walk avoids the [Palatine Museum closure](https://colosseo.it/2026/11/chiusura-del-museo-palatino/).
+- **5–9** From the gardens, return to the main hill path for the signed descent to the Forum. Walk around the Arch of Titus and stay outside the basilica barriers. If the Vestal courtyard is inaccessible, view Vesta from the path.
+- **10–15** Use the public paths along the square. View the Curia, arch of Septimius Severus and Saturn’s columns from outside. No extra interior visit is required. Check [admission conditions](https://colosseo.it/en/opening-times-and-tickets/) before setting out.
+
+The hill has steep and uneven sections. Use the directions on each card or listen to **On site**. Follow staff and barriers, and skip any closed viewpoint.
+
+## Visual references
+
+The present-day buildings were compared with photographs of the [entrance and Via Sacra](docs/approach-photos.md), [Palatine](docs/palatine-photos.md), [eastern Forum](docs/eastern-forum-photos.md) and [western Forum](docs/western-forum-photos.md).
 
 The layout was checked against [Google Maps satellite view](https://www.google.com/maps/@41.8901,12.4864,17z/data=!3m1!1e3) and [Google Earth historical imagery for October 12, 2026](https://earth.google.com/web/@41.89009984,12.4864002,40.01127794a,1693.32110638d,35y,-0h,0t,0r/data=ChYqEAgBEgoyMDI2LTEwLTEyGAFCAggBQgIIAA). The local grid follows the Forum valley. The compass accounts for its approximate 30° rotation. The guide contains no satellite images and requests no map tiles.
 

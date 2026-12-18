@@ -92,9 +92,16 @@ for index, sections in enumerate(scripts):
         starts[section] = round(len(pcm) / (2 * rate), 3)
         for n, line in enumerate(paragraphs):
             pcm.extend(paragraph(line))
-            pause = 0.4 if lang == "pl" else 0.32
-            if n == len(paragraphs) - 1 or (section == "story" and n == 0):
-                pause = 0.64
+            # The next chapter starts *after* this gap, right on its spoken
+            # heading. Keep transitions audible at double speed as well.
+            if n == len(paragraphs) - 1:
+                pause = 0.55 if section == "visit" else 1.9
+            elif n == 0:
+                pause = 0.82
+            elif section == "story":
+                pause = 0.64 if n == 1 else (0.4 if lang == "pl" else 0.32)
+            else:
+                pause = 0.72
             pcm.extend(bytes(2 * int(rate * pause)))
     subprocess.run([
         "ffmpeg", "-loglevel", "error", "-y", "-f", "s16le", "-ar", str(rate), "-ac", "1", "-i", "-",

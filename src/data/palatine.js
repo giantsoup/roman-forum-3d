@@ -6,7 +6,7 @@ export const palatine = [
     key: 'san-gregorio',
     zone: 'palatine',
     walkMin: 0,
-    cam: [95, 16, 28],
+    cam: [99, 10.5, 21],
     target: at(site.constantine, 6.8),
     sources: [
       'https://colosseo.it/en/how-to-get-here/',

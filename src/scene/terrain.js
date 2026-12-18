@@ -57,7 +57,10 @@ export function getTerrainHeight(x, z) {
   const bx = (x - mx) * Math.cos(angle) - (z - mz) * Math.sin(angle);
   const bz = (x - mx) * Math.sin(angle) + (z - mz) * Math.cos(angle);
   const edge = Math.max(Math.abs(bx) - 13, Math.abs(bz - 3.7) - 11);
-  return THREE.MathUtils.lerp(1.92, h, smoothstep(0.3, 4.5, edge));
+  // Keep the terrace cut north of the Via Sacra. Otherwise its corner
+  // introduces a sharp step halfway down the paved visitor approach.
+  const blendBack = Math.max(smoothstep(0.3, 4.5, edge), smoothstep(-12, -8, z));
+  return THREE.MathUtils.lerp(1.92, h, blendBack);
 }
 
 export function createTerrain(mats) {
@@ -198,27 +201,60 @@ export function createTerrain(mats) {
 
   const trackGeo = new THREE.ShapeGeometry(trackShape, 24);
   trackGeo.rotateX(-Math.PI / 2);
-  const trackMesh = new THREE.Mesh(
-    trackGeo,
-    new THREE.MeshStandardMaterial({ ...surface('soil', 0, 0.12), color: 0xd5bf9c, roughness: 0.95 })
-  );
+  // Today's valley is mostly turf crossed by long worn tracks. The curved
+  // east end has low radial walls and a small, square medieval tower.
+  const meadow = new THREE.MeshStandardMaterial({
+    ...surface('field', 0, 0.11),
+    color: 0xb9c897,
+    roughness: 1
+  });
+  const trackMesh = new THREE.Mesh(trackGeo, meadow);
   trackMesh.receiveShadow = true;
   circusGroup.add(trackMesh);
-
-  // Central grassy spina divider in Circus Maximus
-  const spina = new THREE.Mesh(
-    new THREE.BoxGeometry(46, 0.55, 2.4),
-    new THREE.MeshStandardMaterial({ ...surface('field', 0, 7, 0.4), roughness: 0.92 })
-  );
-  spina.position.set(0, 0.3, 0);
-  circusGroup.add(spina);
-
-  // Subtle curved southern seating embankment
-  const bankMat = new THREE.MeshStandardMaterial({ ...surface('field', 0, 12, 1), roughness: 0.95 });
-  const southBank = new THREE.Mesh(new THREE.BoxGeometry(69, 1.2, 4.4), bankMat);
-  southBank.position.set(0, 0.5, 15.8);
+  const worn = new THREE.MeshStandardMaterial({ ...surface('soil', 0, 0.1), color: 0xf2dec6, roughness: 1 });
+  const items = new Map();
+  function part(mat, x, y, z, w, h, d, yaw = 0) {
+    const piece = new THREE.BoxGeometry(w, h, d).rotateY(yaw).translate(x, y, z);
+    if (!items.has(mat)) items.set(mat, []);
+    items.get(mat).push(piece);
+  }
+  for (const [z, w, len] of [
+    [-8.1, 1.84, 63],
+    [8.4, 2.38, 64],
+    [-2, 0.81, 49],
+    [2.29, 0.92, 49],
+    [0, 0.46, 48]
+  ]) {
+    part(worn, -1, 0.007, z, len, 0.032, w, 0.003 * z);
+  }
+  for (const x of [-28, 19, 26]) part(worn, x, 0.016, 0, 0.55, 0.031, 19.5, 0.13);
+  for (let i = -9; i <= 9; i++) {
+    const a = i * 0.145;
+    const x = 29 + 9.94 * Math.cos(a),
+      z = 11.91 * Math.sin(a);
+    const h = 0.8 + 0.69 * Math.cos(2.49 * a);
+    part(mats.now.brick, x, h / 2, z, 3.25, h, 0.36, -a);
+    part(mats.now.travertineDark, x, h, z, 3.25, 0.1, 0.37, -a);
+    part(mats.now.brickDark, 29 + 8.4 * Math.cos(a), h / 2, 10.35 * Math.sin(a), 0.54, h, 1.68, -a);
+  }
+  part(mats.now.brick, 34, 2, 0, 1.68, 4.3, 2.41);
+  part(mats.now.travertine, 34, 3.75, 0, 1.89, 0.16, 2.64);
+  part(mats.now.brickDark, 34, 4.22, 0, 1.94, 0.27, 2.77);
+  for (const side of [-1, 1]) {
+    part(mats.now.bronze, 34, 3.12, side * 1.21, 0.25, 0.48, 0.08);
+    part(mats.now.bronze, 34 + 0.84 * side, 3.12, 0, 0.08, 0.52, 0.35);
+  }
+  for (const [mat, parts] of items) {
+    const mesh = new THREE.Mesh(mergeGeometries(parts), mat);
+    mesh.receiveShadow = true;
+    mesh.castShadow = mat !== worn;
+    circusGroup.add(mesh);
+  }
+  const bank = new THREE.BoxGeometry(68, 1.5, 5.5);
+  bank.rotateX(-0.22);
+  const southBank = new THREE.Mesh(bank, new THREE.MeshStandardMaterial({ ...surface('field', 0, 10, 1) }));
+  southBank.position.set(0, 0.17, 15.4);
   circusGroup.add(southBank);
-
   group.add(circusGroup);
 
   // Instanced Mediterranean Stone Pines (Pinus pinea) & Italian Cypresses
@@ -270,7 +306,7 @@ function createRoadRibbon(points, width, material, lift = 0.22) {
   return mesh;
 }
 
-function createMediterraneanTrees() {
+export function createMediterraneanTrees() {
   const treeGroup = new THREE.Group();
   treeGroup.name = 'Trees';
 
@@ -493,7 +529,7 @@ function createMediterraneanTrees() {
     [11, 10]
   ];
 
-  const trunkMat = new THREE.MeshStandardMaterial({ map: maps.rock, color: 0x966a51, roughness: 1 });
+  const trunkMat = new THREE.MeshStandardMaterial({ map: maps.rock ?? null, color: 0x966a51, roughness: 1 });
   const pineCrownMat = new THREE.MeshStandardMaterial({
     ...surface('field', 0, 1.6),
     color: 0x95b77b,

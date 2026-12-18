@@ -55,8 +55,8 @@ export const sacra = [
     key: 'basilica-maxentius',
     zone: 'viasacra',
     walkMin: 115,
-    cam: [30, 26, 15],
-    target: at(site.maxentius, 12, 0, 3),
+    cam: [24, 17, 9],
+    target: at(site.maxentius, 8.6, 0, 3),
     sources: [
       'https://penelope.uchicago.edu/encyclopaedia_romana/romanforum/basilica.html',
       'https://www.museicapitolini.org/en/node/1014233'
@@ -201,7 +201,7 @@ export const sacra = [
     key: 'temple-caesar',
     zone: 'forum',
     walkMin: 170,
-    cam: [-42, 8, -8],
+    cam: [-41, 9, -11],
     target: at(site.caesar, 2.1),
     sources: [
       'https://penelope.uchicago.edu/encyclopaedia_romana/romanforum/julius.html',

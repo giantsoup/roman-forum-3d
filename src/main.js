@@ -1,3 +1,4 @@
+import { walking } from './data/walking.js';
 import { at, site, gridBearing } from './data/site.js';
 import { setNarration } from './narration.js';
 import { secondaryView, cameraPosition, streetViews } from './data/views.js';
@@ -536,9 +537,8 @@ function updateEraBadge() {
 
 function setCardExpanded(expanded) {
   state.cardExpanded = expanded;
-  // Let the opening question scroll with the story while the chapter controls stay in reach.
-  if (expanded) cardBody.prepend(cardSubtitle);
-  else cardTitle.after(cardSubtitle);
+  // Expanded cards repeat the walking cue at the start of the On site chapter.
+  cardSubtitle.hidden = expanded;
   if (!state.activeStopId) scheduleFrame();
   storyCard.classList.toggle('collapsed', !expanded);
   cardHandleZone.setAttribute('aria-expanded', String(expanded));
@@ -712,7 +712,7 @@ function renderUI() {
     cardZoneLabel.textContent = txt.drawerSubtitle.split('·')[1]?.trim() || '';
     cardTimeLabel.textContent = '';
     cardTitle.textContent = txt.overviewTitle;
-    cardSubtitle.textContent = txt.overviewSubtitle;
+    cardSubtitle.textContent = walking[0][state.lang];
     cardStory.innerHTML = txt.overviewStory.map((p) => `<p>${p}</p>`).join('');
     cardLook.textContent = txt.overviewLook;
     cardTip.textContent = txt.overviewTip;
@@ -728,7 +728,7 @@ function renderUI() {
     cardZoneLabel.textContent = txt.zoneShort[stop.zone];
     cardTimeLabel.textContent = txt.minWalk(stop.walkMin);
     cardTitle.textContent = loc.title;
-    cardSubtitle.textContent = loc.subtitle;
+    cardSubtitle.textContent = walking[stop.id][state.lang];
     cardStory.innerHTML = loc.story.map((p) => `<p>${p}</p>`).join('');
     facts.querySelector('ul').replaceChildren(
       ...loc.facts.map((fact) => {
@@ -745,6 +745,13 @@ function renderUI() {
     btnNext.disabled = stop.id >= STOPS.length;
   }
 
+  const intro = state.activeStopId
+    ? STOPS[state.activeStopId - 1][state.lang].subtitle
+    : txt.overviewSubtitle;
+  document.getElementById('story-intro').textContent = intro;
+  document.getElementById('walk-cue').textContent = cardSubtitle.textContent;
+  document.getElementById('walk-label').textContent =
+    state.lang === 'pl' ? 'Na trasie' : 'Walking directions';
   setNarration(state.lang, state.activeStopId ?? 0, cardTitle.textContent);
 
   const sources = STOPS.find((s) => s.id === state.activeStopId)?.sources || [
@@ -763,6 +770,12 @@ function renderUI() {
       : (state.lang === 'pl' ? ['Godziny otwarcia', 'Wejścia'] : ['Park hours', 'Entrances'])[index];
     refs.append(link);
   });
+  const park = document.createElement('a');
+  park.href = 'https://colosseo.it/en/the-park-for-all-services/';
+  park.target = '_blank';
+  park.rel = 'noopener noreferrer';
+  park.textContent = state.lang === 'pl' ? 'Oficjalne informacje o trasach' : 'Official park paths';
+  refs.append(park);
   renderDrawer();
 }
 

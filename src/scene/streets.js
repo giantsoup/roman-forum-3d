@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { palatinePath } from '../data/site.js';
+import { approach, clivusApproach, palatinePath } from '../data/site.js';
 import { streets } from '../data/streets.js';
 
 // One set of sampled curves drives the surface, street furniture and setbacks.
@@ -58,9 +58,11 @@ export function streetTexture(sizeX, sizeZ, centerX, centerZ) {
     ctx.fillStyle = color;
     ctx.fill();
   }
-  // Gravel follows the heightfield even on the steep eastern climb.
+  // Only show the signed approaches on the slope, without a terrace shortcut.
   for (const path of [
+    approach.slice(-3),
     palatinePath,
+    clivusApproach,
     [
       [-11, 15],
       [3, 14],
@@ -431,6 +433,7 @@ export function addStreetDetails(group, height) {
   }
   // Marble street-name plaques, deliberately small enough to stay on their posts.
   function plaque(name, x, z, yaw) {
+    if (typeof document === 'undefined') return;
     const panel = document.createElement('canvas');
     panel.width = 512;
     panel.height = 108;

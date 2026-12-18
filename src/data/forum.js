@@ -162,7 +162,7 @@ export const forum = [
     key: 'severus-rostra',
     zone: 'forum',
     walkMin: 215,
-    cam: [-39, 12, -11],
+    cam: [-37, 11, -8.2],
     target: at(site.severus, 6),
     sources: [
       'https://colosseo.it/en/marvels/archus-of-septimius-severus/',
@@ -214,7 +214,7 @@ export const forum = [
     key: 'saturn-tabularium',
     zone: 'forum',
     walkMin: 226,
-    cam: [-71, 16, -15],
+    cam: [-51, 13, -9],
     target: at(site.saturn, 8, 0, -2),
     sources: [
       'https://penelope.uchicago.edu/Thayer/I/Gazetteer/Places/Europe/Italy/Lazio/Roma/Rome/Forum_Romanum/_Texts/Huelsen%2A/2/6.html',

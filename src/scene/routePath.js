@@ -1,25 +1,26 @@
-import { approach, palatinePath, descent, forumPath } from '../data/site.js';
-import { Line2 } from 'three/addons/lines/Line2.js';
-import { LineGeometry } from 'three/addons/lines/LineGeometry.js';
+import { walkSections } from '../data/site.js';
+import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
+import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import * as THREE from 'three';
 
-/**
- * Builds the continuous glowing 3D walking route connecting Stops 1 -> 15
- * as an overview guide. Local signs take precedence.
- */
+// Draw separate approaches. A continuous spline would bridge unverified
+// connections and cut across the protected centre of the Forum.
 export function createRoutePath(getTerrainHeight, pixelRatio) {
   const group = new THREE.Group();
   group.name = 'WalkingRoute';
 
-  const rawPts = [...approach.slice(0, -1), ...palatinePath, ...descent.slice(1), ...forumPath];
-
-  // Drape the whole curve over the hillside, including the steep slopes between stops.
-  const points3D = rawPts.map(([x, z]) => new THREE.Vector3(x, 0, z));
-  const curve = new THREE.CatmullRomCurve3(points3D, false, 'catmullrom', 0.35);
-
-  const positions = curve.getSpacedPoints(380).flatMap(({ x, z }) => [x, getTerrainHeight(x, z) + 0.65, z]);
-  const geometry = new LineGeometry().setPositions(positions);
+  const positions = [];
+  for (const section of walkSections) {
+    const path = section.map(([x, z]) => new THREE.Vector3(x, 0, z));
+    const curve = new THREE.CatmullRomCurve3(path, false, 'catmullrom', 0.35);
+    const samples = curve.getSpacedPoints(Math.ceil(curve.getLength() * 2));
+    for (let i = 1; i < samples.length; i++) {
+      for (const { x, z } of [samples[i - 1], samples[i]])
+        positions.push(x, getTerrainHeight(x, z) + 0.65, z);
+    }
+  }
+  const geometry = new LineSegmentsGeometry().setPositions(positions);
 
   // Both strokes test against the scene. Neither writes depth, so the border
   // and center can share the same surface without hiding one another.
@@ -27,7 +28,7 @@ export function createRoutePath(getTerrainHeight, pixelRatio) {
     [20, 0xfff4d6, 4.7],
     [21, 0xba3610, 2.6]
   ]) {
-    const line = new Line2(
+    const line = new LineSegments2(
       geometry,
       new LineMaterial({
         color,

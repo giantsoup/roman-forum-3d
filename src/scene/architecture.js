@@ -304,123 +304,152 @@ function archStones(parent, mat, x, y, z, r, width, count, depth) {
   }
 }
 
-export function basilicaVaults(group, mats) {
-  const { brick, brickDark: shade, concreteCore: trim } = mats.now;
-  const vault = arcade(24, 13, 6.2, 3, brick, 0.86, 0.63);
-  vault.position.set(0, 1.2, -3.6);
-  group.add(vault);
+export function basilicaVaults(group, ruins, mats) {
+  const { marble, brickDark: shade, concreteCore: trim, gardenHedge, bronze } = mats.now;
+  // Exposed concrete and worn brick facing read as a light, dusty mass.
+  const masonry = marble.clone();
+  masonry.color.set(0xd4aa92);
+  const shadow = marble.clone();
+  shadow.color.set(0x917561);
+  const spring = 7.23;
+  const opening = 3.37;
+  // Only the curved shell spans the full depth. The cross walls beneath it
+  // are themselves pierced by tall passages from one bay to the next.
+  const roof = arcade(24, 4.42, 6.2, 3, masonry, opening / 4, 0.04);
+  roof.position.set(0, spring - 4.42 * 0.04, -3.6);
+  group.add(roof);
   for (const x of [-8, 0, 8]) {
-    coffers(group, trim, shade, x, 9.39, 3.37, -0.56, 5.94, 9, 5, 8);
-    archStones(group, shade, x, 9.39, -0.505, 3.44, 0.46, 29, 0.2);
-    archivolt(
-      group,
-      trim,
-      x,
-      9.39,
-      -0.51,
-      [
-        [3.41, 0],
-        [3.41, 0.25],
-        [3.52, 0.25],
-        [3.54, 0]
-      ],
-      36
-    );
-    archivolt(
-      group,
-      brick,
-      x,
-      9.39,
-      -0.51,
-      [
-        [3.94, 0],
-        [3.94, 0.14],
-        [4.02, 0.14],
-        [4.02, 0]
-      ],
-      36
-    );
-    if (x !== 0) {
-      for (const y of [1.2, 5.95]) {
-        const windows = arcade(8, 4.75, 0.75, 3, shade, 0.65, 0.62);
-        windows.position.set(x, y, -6.9);
-        group.add(windows);
-        for (const dx of [-8 / 3, 0, 8 / 3]) {
-          archivolt(
-            group,
-            brick,
-            x + dx,
-            y + 2.945,
-            -6.54,
-            [
-              [0.865, 0],
-              [0.865, 0.15],
-              [1.06, 0.15],
-              [1.06, 0]
-            ],
-            12
-          );
-          block(group, trim, x + dx, y + 0.17, -6.5, 2.04, 0.25, 0.37);
-        }
-      }
-      block(group, shade, x, 12.4, -6.9, 8, 3.4, 0.75);
-      block(group, brick, x, 5.94, -6.53, 7.72, 0.26, 0.38);
-    } else {
-      // Thick semicircular exedra with inward and outward facing masonry.
-      const apse = (mat, profile) =>
-        sweep(group, mat, 24, profile, (t, r, h) => [
-          -r * Math.cos(t * Math.PI),
-          h,
-          -6.5 - r * Math.sin(t * Math.PI)
-        ]);
-      const dais = new THREE.Mesh(
-        new THREE.CylinderGeometry(3.74, 3.74, 1.42, 24, 1, false, Math.PI / 2, Math.PI),
-        trim
-      );
-      dais.position.set(0, 0.71, -6.5);
-      group.add(dais);
-      apse(shade, [
-        [4.02, 0],
-        [4.02, 11.72],
-        [3.65, 11.72],
-        [3.65, 1.2]
-      ]);
-      apse(trim, [
-        [3.68, 9.66],
-        [3.39, 9.66],
-        [3.39, 9.32],
-        [3.68, 9.32]
-      ]);
-      apse(brick, [
-        [3.68, 2.19],
-        [3.33, 2.19],
-        [3.33, 1.33],
-        [3.68, 1.33]
-      ]);
-      block(group, shade, 0, 12.9, -6.9, 8, 2.5, 0.8);
-      for (let i = -3; i <= 3; i++) {
-        const a = i * 0.46;
-        const pier = frame(group, 3.5 * Math.sin(a), 0, -6.5 - 3.5 * Math.cos(a), -a);
-        block(pier, brick, 0, 5.75, 0, 0.45, 7.15, 0.45);
-        block(pier, trim, 0, 9.15, 0, 0.7, 0.36, 0.68);
-        block(pier, trim, 0, 2.38, 0, 0.64, 0.38, 0.63);
+    coffers(group, trim, shadow, x, spring, opening - 0.083, -0.56, 5.94, 9, 5, 8);
+    archStones(group, masonry, x, spring, -0.508, opening, 0.36, 33, 0.064);
+    if (x === 0) continue;
+    for (const y of [1.28, 5.59]) {
+      const windows = arcade(8, 4.31, 0.88, 3, masonry, 0.77, 0.61);
+      windows.position.set(x, y, -7.06);
+      group.add(windows);
+      for (const dx of [-8 / 3, 0, 8 / 3]) {
+        archStones(group, shadow, x + dx, y + 2.629, -6.628, 1.03, 0.12, 13, 0.042);
+        block(group, trim, x + dx, y + 0.12, -6.83, 2.14, 0.28, 0.71);
+        if (y < 2 && dx !== 0) block(ruins, shadow, x + dx, 3.39, -7.46, 2.24, 4.01, 0.18);
       }
     }
+    block(group, masonry, x, 10.66, -7.06, 8, 1.54, 0.88);
   }
-  for (const x of [-11.6, -4, 4, 11.6]) {
-    block(group, shade, x, 5.28, -0.38, 1, 8.2, 0.59);
-    block(group, brick, x, 5.18, -0.08, 0.73, 7.74, 0.28);
-    block(group, trim, x, 1.75, -0.28, 1.36, 0.78, 1.02);
-    block(group, trim, x, 9.36, -0.38, 1.38, 0.34, 1.06);
-    block(group, shade, x, 9.07, -0.38, 1.18, 0.24, 0.91);
-    for (const y of [3.2, 5.86, 8.52]) block(group, brick, x, y, -0.32, 1.05, 0.13, 0.86);
+  for (const x of [-12, -4, 4, 12]) {
+    const wall = frame(group, x, 1.23, -3.6, Math.PI / 2);
+    const passage = arcade(6.2, 5.86, 1.26, 1, masonry, 0.43, 0.57);
+    wall.add(passage);
+    for (const side of [-1, 1]) {
+      for (const dx of [-2.18, 2.18]) {
+        const niche = frame(wall, dx, 0.91, side * 0.638, side > 0 ? 0 : Math.PI);
+        block(niche, shadow, 0, 0.83, 0, 0.73, 1.66, 0.03);
+        const head = new THREE.Mesh(new THREE.CircleGeometry(0.365, 10, 0, Math.PI), shadow);
+        head.position.set(0, 1.66, 0.02);
+        niche.add(head);
+        block(niche, trim, 0, 0, 0.025, 0.86, 0.14, 0.23);
+      }
+    }
+    if (Math.abs(x) === 12) block(group, masonry, x, 9.28, -3.6, 1.26, 4.45, 6.21);
+    // Truncated transverse ribs stand proud of the vault roof.
+    if (x !== -12) {
+      const rib = frame(ruins, x, 11.42, -2.84, Math.PI / 2);
+      const arch = arcade(5.5, 1.6, 1.04, 1, masonry, 0.43, 0.19);
+      rib.add(arch);
+      block(rib, masonry, -2.49, -0.42, 0, 1.12, 1.55, 1.08);
+      block(ruins, masonry, x, 11.2, 0.03, 1.08, 3.4, 0.98);
+      block(ruins, marble, x, 9.46, 0.03, 1.21, 0.3, 1.18);
+      block(ruins, trim, x, 9.13, -0.16, 0.76, 0.36, 0.76);
+      block(ruins, marble, x, 8.2, -0.43, 0.55, 0.54, 0.19);
+    }
   }
-  block(group, shade, 0, 14.4, -3.6, 24.3, 0.46, 6.55);
-  block(group, brick, 0, 14.09, -0.48, 24.16, 0.22, 0.63);
-  // Broken parapet above the three crowns.
-  for (let i = 0; i < 27; i++) {
-    const h = 0.18 + 0.52 * Math.pow(Math.sin(i * 0.64 + 0.6), 2) + 0.21 * Math.sin(i * 7.1);
-    block(group, i % 4 === 0 ? trim : brick, (i - 13) * 0.883, 14.62 + h / 2, -2.4, 0.87, h, 3.8);
+
+  // Northern apse with two ranks of inset rectangular niches.
+  const dais = new THREE.Mesh(
+    new THREE.CylinderGeometry(3.86, 3.86, 1.46, 32, 1, false, Math.PI / 2, Math.PI),
+    trim
+  );
+  dais.position.set(0, 0.73, -6.51);
+  group.add(dais);
+  sweep(
+    group,
+    masonry,
+    32,
+    [
+      [3.57, 1.39],
+      [3.57, 10.28],
+      [4.02, 10.28],
+      [4.02, 0]
+    ],
+    (t, r, h) => [-r * Math.cos(t * Math.PI), h, -6.53 - r * Math.sin(t * Math.PI)]
+  );
+  for (let j = -4; j <= 4; j++) {
+    const angle = (j * Math.PI) / 9;
+    const bay = frame(group, 3.4 * Math.sin(angle), 0, -6.53 - 3.4 * Math.cos(angle), -angle);
+    for (const [y, h] of [
+      [1.88, 1.02],
+      [4.8, 1.36],
+      [7.9, 1.52],
+      [9.71, 1.78]
+    ])
+      block(bay, masonry, 0, y, 0, 1.23, h, 0.48);
+    for (const y of [3.25, 6.36]) {
+      block(bay, shadow, 0, y, -0.05, 0.77, 1.8, 0.16);
+      for (const side of [-1, 1]) block(bay, masonry, side * 0.5, y, 0, 0.36, 1.82, 0.48);
+      block(bay, trim, 0, y - 0.84, 0.08, 0.87, 0.11, 0.48);
+    }
+  }
+  block(group, masonry, 0, 10.97, -6.98, 8, 1.03, 0.84);
+  // East end wall drops from two storeys to a ragged shoulder.
+  const east = frame(ruins, 11.96, 1.31, 3.56, -Math.PI / 2);
+  east.add(arcade(8.28, 4.14, 0.97, 3, masonry, 0.62, 0.56));
+  const upper = arcade(5.52, 3.97, 0.97, 2, masonry, 0.62, 0.58);
+  upper.position.set(-1.38, 4.14, 0);
+  east.add(upper);
+  for (let i = 0; i < 14; i++) {
+    const top = 10.23 - 0.56 * i + 0.12 * Math.sin(i);
+    const base = i < 9 ? 8.11 : 4.14;
+    if (top > base) block(east, masonry, -3.84 + i * 0.59, (base + top) / 2, 0, 0.59, top - base, 0.968);
+  }
+  // The open nave is gravel edged by irregular grass, column fragments
+  // and the remnants of the opposite aisle. Leave the central vista open.
+  block(ruins, trim, 0, 1.488, 5.55, 25.8, 0.08, 12.68);
+  for (const [x, z, w, d] of [
+    [-8.6, 2, 7.82, 2.1],
+    [8.5, 6.56, 5, 3.7],
+    [-7.5, 10.2, 10.6, 3.04],
+    [7.7, 10.5, 8.8, 2.2]
+  ]) {
+    block(ruins, gardenHedge, x, 1.52, z, w, 0.045, d);
+  }
+  for (const [x, z, h, w] of [
+    [-10.5, 8.3, 4.4, 2.2],
+    [-7.7, 9.2, 2.4, 2],
+    [-4.14, 9.21, 5.2, 1.73],
+    [4, 9.19, 1.15, 1.61],
+    [10.3, 10.1, 1.41, 1.76],
+    [5.8, 3.22, 1.57, 1.3]
+  ]) {
+    for (let i = 0; i < 4; i++) {
+      const height = h * (0.86 + 0.14 * Math.sin(i * 2.17 + x));
+      block(
+        ruins,
+        i === 3 ? trim : masonry,
+        x + ((i - 1.5) * w) / 4,
+        1.5 + height / 2,
+        z,
+        w / 4,
+        height,
+        1.37 + 0.26 * Math.sin(i + x)
+      );
+    }
+  }
+  for (let i = -8; i <= 8; i++) {
+    const x = i * 1.46;
+    block(ruins, bronze, x, 1.8, 0.69, 0.032, 0.58, 0.034);
+    if (i === 8) break;
+    block(ruins, bronze, x + 0.73, 2.05, 0.69, 1.46, 0.03, 0.034);
+    for (const sign of [-1, 1])
+      block(ruins, bronze, x + 0.73, 1.79, 0.69, 1.54, 0.022, 0.028).rotation.z = sign * 0.32;
+    if (i % 3 === 0) block(ruins, shade, x, 1.67, 0.04, 1.06, 0.36, 0.76);
   }
 }
 
@@ -564,13 +593,85 @@ function tondo(parent, mat, trim, x, y, pose) {
   figure(panel, mat, -pose * 0.054, -0.081, 0.38, pose).position.z = 0.069;
 }
 
+// The spring line and the stones framing each opening must agree on both faces.
+export function archOpenings(width, height, triple) {
+  if (!triple) return [[0, height * 0.407, width * 0.217]];
+  const sideY = height * (width > 11.4 ? 0.278 : 0.32);
+  return [
+    [-width * 0.31, sideY, width * 0.08],
+    [0, height * 0.42, width * 0.14],
+    [width * 0.31, sideY, width * 0.08]
+  ];
+}
+
+// Farnese portal as seen from Via di San Gregorio.
+export function decoratePortal(gate, stone, trim) {
+  block(gate, stone, 0, 3.57, 0, 5.85, 0.22, 1.72);
+  block(gate, trim, 0, 3.31, 0.58, 5.63, 0.13, 0.46);
+  block(gate, stone, 0, 3.42, 0.68, 2.87, 0.56, 0.55);
+  block(gate, stone, 0, 3.67, 0.74, 3.17, 0.13, 0.68);
+  for (let i = -5; i <= 5; i++) {
+    const x = i * 0.19;
+    block(gate, stone, x, 3.85, 0.75, 0.064, 0.37, 0.095);
+    boss(gate, stone, x, 3.87, 0.75, 0.075, 0.089, 0.075);
+  }
+  block(gate, trim, 0, 4.06, 0.75, 2.64, 0.09, 0.17);
+  for (const side of [-1, 1]) {
+    // Crescent-shaped shoulders, with a pair of figures beside the upper opening.
+    const curve = new THREE.Shape();
+    curve.moveTo(1.26, 3.66);
+    curve.lineTo(2.36, 3.66);
+    curve.quadraticCurveTo(1.49, 4.02, 1.26, 5.66);
+    curve.closePath();
+    const shoulder = new THREE.Mesh(
+      new THREE.ExtrudeGeometry(curve, { depth: 0.67, bevelEnabled: false }),
+      stone
+    );
+    shoulder.position.z = -side * 0.335;
+    if (side < 0) shoulder.rotation.y = Math.PI;
+    gate.add(shoulder);
+    block(gate, stone, side * 1.09, 4.91, 0.48, 0.36, 1.83, 0.27);
+    figure(frame(gate, side * 1.09, 4.22, 0.6), stone, 0, 0, 1.14, side);
+    block(gate, trim, side * 1.08, 5.61, 0.54, 0.48, 0.17, 0.34);
+    block(gate, stone, side * 1.17, 3.88, 0.75, 0.31, 0.36, 0.46);
+    block(gate, stone, side * 1.88, 2.7, 0.62, 0.91, 0.4, 0.13);
+    archStones(gate, stone, side * 1.88, 1.91, 0.58, 0.35, 0.18, 9, 0.1);
+    for (const dir of [-1, 1]) block(gate, stone, side * 1.88 + dir * 0.414, 1.38, 0.63, 0.12, 1.12, 0.13);
+  }
+  block(gate, stone, 0, 5.89, 0, 2.96, 0.21, 1.31);
+  const crest = new THREE.Shape();
+  crest.moveTo(-1.4, 5.96);
+  crest.quadraticCurveTo(0, 6.94, 1.4, 5.96);
+  crest.closePath();
+  const cap = new THREE.Mesh(new THREE.ExtrudeGeometry(crest, { depth: 0.77, bevelEnabled: false }), stone);
+  cap.position.z = -0.39;
+  gate.add(cap);
+  archivolt(
+    gate,
+    stone,
+    0,
+    4.34,
+    0,
+    [
+      [2.04, 0.37],
+      [2.04, 0.58],
+      [2.2, 0.58],
+      [2.2, -0.42]
+    ],
+    20,
+    0.81,
+    Math.PI - 0.81
+  );
+  boss(gate, trim, 0, 6.4, 0.53, 0.26, 0.36, 0.2);
+  boss(gate, stone, 0, 6.42, 0.66, 0.19, 0.26, 0.11);
+  block(gate, stone, 3.64, 1.59, 0.3, 0.81, 0.51, 0.09);
+}
+
 export function decorateArch(g, width, height, depth, triple, mat, trim) {
-  const r = width * (triple ? 0.14 : 0.21),
-    spring = height * (triple ? 0.42 : 0.45);
   const constantine = triple && width > 11.4;
-  const supports = triple ? [0.175, 0.418] : [0.28, 0.443];
-  const openings = [[0, spring, r]];
-  if (triple) for (const side of [-1, 1]) openings.push([side * width * 0.31, height * 0.32, width * 0.08]);
+  const supports = constantine ? [0.193, 0.442] : triple ? [0.175, 0.418] : [0.265, 0.466];
+  const openings = archOpenings(width, height, triple);
+  const [, spring, r] = openings[triple ? 1 : 0];
   coffers(g, mat, trim, 0, spring, r - 0.046, depth / 2 - 0.05, depth - 0.1, 9, 5, 4);
   for (const sign of [1, -1]) {
     const face = frame(g, 0, 0, (sign * depth) / 2, sign === 1 ? 0 : Math.PI);
@@ -601,7 +702,14 @@ export function decorateArch(g, width, height, depth, triple, mat, trim) {
     for (const side of [-1, 1]) {
       for (const factor of supports) {
         const x = width * factor * side;
-        const size = triple ? 0.91 : 0.79;
+        const size = triple ? 0.91 : 0.69;
+        if (constantine) {
+          block(face, mat, x, 1.44, 0.23, 1.02, 0.33, 1.04);
+          const relief = frame(face, x, 0.29, 0.66);
+          figure(relief, mat, 0, 0, 0.84, side);
+          block(face, mat, x, height * 0.889, 0.11, 0.79, 2.15, 0.26);
+          block(face, mat, x, height * 1.013, 0.16, 0.91, 0.24, 0.57);
+        }
         block(face, trim, x, height * 0.063, 0.226, size, height * 0.126, size);
         block(face, mat, x, 0.14, 0.23, size + 0.12, 0.28, size + 0.14);
         block(face, mat, x, height * 0.126, 0.23, size + 0.12, 0.14, size + 0.14);
@@ -629,30 +737,56 @@ export function decorateArch(g, width, height, depth, triple, mat, trim) {
       if (triple) {
         const x = side * width * 0.31;
         if (constantine) {
-          for (const j of [-1, 1]) tondo(face, mat, trim, x + j * 0.493, height * 0.591, j);
-          block(face, trim, x, height * 0.502, 0.059, 1.95, 0.403, 0.135);
+          const medallions = frame(face, side * 3.65, height * 0.518, 0);
+          medallions.scale.setScalar(1.19);
+          for (const j of [-1, 1]) tondo(medallions, mat, trim, j * 0.49, 0, j);
+          block(face, trim, x, height * 0.431, 0.059, 2.12, 0.403, 0.135);
           for (let j = -3; j <= 3; j++) {
-            boss(face, mat, x + j * 0.248, height * 0.498, 0.14, 0.112, 0.145, 0.059, j * 0.12);
-            boss(face, mat, x + j * 0.248, height * 0.517, 0.14, 0.06, 0.067, 0.053);
+            boss(face, mat, x + j * 0.248, height * 0.427, 0.14, 0.112, 0.145, 0.059, j * 0.12);
+            boss(face, mat, x + j * 0.248, height * 0.446, 0.14, 0.06, 0.067, 0.053);
           }
-          const panel = frame(face, side * 4.29, height * 0.882, 0);
-          procession(panel, mat, trim, 1.82, 1.64);
+          const panel = frame(face, side * 3.65, height * 0.886, 0);
+          procession(panel, mat, trim, 2.09, 1.56);
+          block(panel, mat, 0, 0, 0.24, 0.075, 1.56, 0.23);
           for (const factor of supports) {
             const captive = frame(face, side * factor * width, height * 0.79, 0.46);
             block(captive, trim, 0, 0.05, 0, 0.71, 0.13, 0.64);
-            figure(captive, trim, 0, 0.11, 1.56);
+            figure(captive, trim, 0, 0.11, 1.5);
           }
         } else {
           const panel = frame(face, x, height * 0.568, 0);
           procession(panel, mat, trim, 1.92, 1.92);
         }
       } else {
-        border(face, trim, side * 2.91, height * 0.372, 0.053, 0.78, 3.48, 0.064);
+        const x = side * 2.92;
+        // Continuous pier below each pair of engaged columns and the
+        // small double-bordered recessed panels below the impost.
+        block(face, mat, x, 0.72, 0.135, 2.36, 1.46, 0.44);
+        block(face, trim, x, 1.41, 0.17, 2.44, 0.14, 0.54);
+        block(face, trim, x, 0.27, 0.18, 2.46, 0.14, 0.52);
+        border(face, mat, x, 2.29, 0.065, 0.89, 1.53, 0.105);
+        border(face, trim, x, 2.29, 0.033, 0.64, 1.31, 0.053);
+        block(face, mat, x, 3.15, 0.11, 1.34, 0.19, 0.27);
+        block(face, mat, x, 3.52, 0.045, 1.34, 0.51, 0.14);
+        block(face, mat, side * 3.74, 7.55, 0.095, 0.44, 2, 0.22);
+        block(face, mat, side * 3.74, 8.7, 0.16, 0.62, 0.25, 0.44);
+        block(face, mat, side * 2.21, 7.57, 0.078, 0.15, 1.72, 0.17);
       }
     }
 
+    if (!triple) {
+      block(face, mat, 0, 5.88, 0.14, 4.92, 0.16, 0.33);
+      block(face, mat, 0, 6.48, 0.23, 4.98, 0.17, 0.48);
+      block(face, mat, 0, 8.71, 0.14, 4.91, 0.26, 0.38);
+      for (let i = -10; i <= 10; i++) {
+        boss(face, trim, i * 0.191, 6.15, 0.36, 0.061, 0.129, 0.06, 0.16 * Math.sin(i));
+        boss(face, mat, i * 0.191, 6.31, 0.36, 0.046, 0.056, 0.058);
+      }
+      block(face, mat, 0, 5.49, 0.18, 0.44, 0.6, 0.33);
+      boss(face, trim, 0, 5.56, 0.35, 0.18, 0.26, 0.17);
+    }
     // Frame the existing inscription planes without covering their lettering.
-    const plaque = constantine ? [6.27, 1.61, 8.92] : triple ? [9.93, 1.8, 9.31] : [5.56, 1.67, 7.55];
+    const plaque = constantine ? [3.81, 1.78, 9.04] : triple ? [9.93, 1.8, 9.31] : [4.4, 1.61, 7.55];
     border(face, trim, 0, plaque[2], 0.053, plaque[0], plaque[1], 0.071);
     block(face, trim, 0, height * 0.689, 0.116, width + 0.22, 0.134, 0.41);
     for (let i = -15; i <= 15; i++)

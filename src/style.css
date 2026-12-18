@@ -451,7 +451,13 @@ body {
   overflow: hidden;
 }
 
-#story-card:not(.collapsed) .card-subtitle {
+#story-card:not(.collapsed) #card-subtitle {
+  display: none;
+}
+#walk-cue {
+  margin-bottom: 12px;
+}
+#story-intro {
   -webkit-line-clamp: unset;
   display: block;
   font-size: 14px;

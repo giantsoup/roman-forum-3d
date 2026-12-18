@@ -36,19 +36,20 @@ export function at([x, z], height, dx = 0, dz = 0) {
 
 // Approximate walking corridors, separated from the centers of the ruins.
 export const approach = [
-  [92, 0],
+  [94, 5.7], // public side of Constantine’s perimeter fence
   [95.2, 8],
   [100.5, 28.8],
   [101.3, 34],
   [107.9, 54.2],
   [106.5, 55.3],
-  [101, 57]
-];
-export const palatinePath = [
   [101, 57],
-  [93, 58],
-  [86, 61],
-  [76, 62],
+  [97.6, 58]
+];
+
+// Leave breaks for the signed uphill and downhill routes. A line connecting
+// elevations directly here would cut through steep banks in the model.
+export const palatinePath = [
+  [74, 62],
   [68, 66], // stadium overlook
   [60, 66],
   [56, 71],
@@ -64,16 +65,7 @@ export const palatinePath = [
   [12, 41],
   [6, 40],
   [4, 34],
-  [5, 26],
-  [6, 20], // Farnese terrace
-  [13, 18],
-  [24, 19],
-  [31, 22],
-  [41, 21],
-  [44, 13],
-  [47, 5],
-  [47, -0.8],
-  [42, 0]
+  [5, 27] // upper gardens. Return on the open path for the descent.
 ];
 export const descent = [
   [42, 0],
@@ -98,26 +90,34 @@ export const sacredWay = [
   [-59, -15],
   [-66, -15]
 ];
+// The road geometry goes beneath the arches. Visitor approaches stop
+// outside them and stay on the Forum side of the barriers.
+export const clivusApproach = [
+  [44, 12],
+  [43, 8],
+  [41.5, 6],
+  [38.4, 4.8],
+  [36.8, 2.2]
+];
 export const forumPath = [
+  ...clivusApproach,
+  ...descent.slice(1),
   [-14, -7],
   [-15, -4.5],
   [-9, -3],
-  [-6, -3], // Vestals
-  [-13, -5.5],
-  [-17.6, -4.2],
-  [-18.1, -2.6],
-  [-20, -1.1],
-  [-27, -1.1],
-  [-30, -4], // Caesar
+  [-6, -3] // view of the Vestals from the street
+];
+export const squareEdge = [
+  [-30, -4], // Caesar viewed from the square
   [-32, -2.5],
   [-38, -1.8],
-  [-46, -1.3], // Castor and Julia
-  [-45, -5],
-  [-44, -11],
-  [-48, -11.5],
-  [-54, -12], // Curia
-  [-59, -15],
-  [-64, -14],
-  [-64, -8],
-  [-63, -4] // Severus to Saturn
+  [-46, -1.3] // Basilica Julia, with a view across to Saturn
 ];
+export const curiaApproach = [
+  [-32, -14],
+  [-43, -14],
+  [-48, -12.6],
+  [-53.5, -12.9] // stay east of the arch and north of the Rostra
+];
+
+export const walkSections = [approach, palatinePath, forumPath, squareEdge, curiaApproach];

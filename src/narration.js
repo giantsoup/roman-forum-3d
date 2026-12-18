@@ -1,3 +1,4 @@
+import { chapters as chapterNames } from './data/chapters.js';
 import english from './audio/en/tracks.json';
 import polish from './audio/pl/tracks.json';
 
@@ -7,9 +8,7 @@ const clips = import.meta.glob('./audio/*/*.mp3', { eager: true, query: '?url', 
 const labels = {
   en: {
     chapters: 'Play from a chapter',
-    story: 'History',
-    facts: 'Fun facts',
-    visit: 'On site',
+    ...chapterNames.en,
     listen: 'Listen',
     pause: 'Pause',
     resume: 'Resume',
@@ -19,9 +18,7 @@ const labels = {
   },
   pl: {
     chapters: 'Odtwórz od wybranej części',
-    story: 'Historia',
-    facts: 'Ciekawostki',
-    visit: 'Na miejscu',
+    ...chapterNames.pl,
     listen: 'Słuchaj',
     pause: 'Pauza',
     resume: 'Wznów',

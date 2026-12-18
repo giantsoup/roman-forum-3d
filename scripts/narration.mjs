@@ -1,3 +1,5 @@
+import { chapters } from '../src/data/chapters.js';
+import { walking } from '../src/data/walking.js';
 import { UI_TEXT } from '../src/data/i18n.js';
 import { STOPS } from '../src/data/stops.js';
 
@@ -118,6 +120,7 @@ function spoken(text, lang) {
 
 export function sectionsFor(id, lang) {
   const ui = UI_TEXT[lang];
+  const names = chapters[lang];
   const {
     title,
     subtitle,
@@ -136,9 +139,9 @@ export function sectionsFor(id, lang) {
     : STOPS.find((stop) => stop.id === id)[lang];
   const read = (lines) => lines.map((line) => spoken(line, lang));
   return {
-    story: read([title, subtitle, ...story]),
-    facts: read(facts),
-    visit: read([look, tip])
+    story: read([id ? names.story : names.overview, title, subtitle, ...story]),
+    facts: facts.length ? read([names.facts, ...facts]) : [],
+    visit: read([names.visit, walking[id][lang], look, tip])
   };
 }
 
