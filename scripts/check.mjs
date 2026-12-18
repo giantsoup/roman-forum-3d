@@ -61,6 +61,15 @@ assert((bundle.match(/data:image\/webp;base64,/g) || []).length >= 15);
 const pdf = execFileSync('unzip', ['-p', 'dist/roman-forum.zip', 'START-HERE.pdf']);
 assert.deepEqual(pdf, readFileSync('dist/START-HERE.pdf'));
 assert(bundle.includes('id="open-in-browser"'));
+// A slow or truncated model download must still leave the user with the
+// complete loading screen, including its independent retry logic.
+const moduleStart = bundle.indexOf('<script type="module"');
+assert(moduleStart > 0);
+const earlyPage = bundle.slice(0, moduleStart);
+assert(earlyPage.includes('id="load-steps"') && earlyPage.includes('id="load-retry"'));
+assert(earlyPage.includes(readFileSync('public/startup.js', 'utf8')));
+assert(!earlyPage.includes('data:audio/') && !earlyPage.includes('data:image/webp'));
+
 for (const lang of ['en', 'pl']) {
   const tracks = JSON.parse(readFileSync('src/audio/' + lang + '/tracks.json', 'utf8'));
   for (const id of [0, ...STOPS.map((stop) => stop.id)]) {
@@ -92,5 +101,5 @@ for (const [i, stop] of STOPS.entries()) {
   assert(stop.sources.length && stop.sources.every((url) => new URL(url).protocol === 'https:'));
 }
 console.log(
-  'Checked pin occlusion, both languages, stop order, 30 camera views, all 32 recordings, embedded maps, ZIP contents, iPhone launch links, app manifests and offline checksum.'
+  'Checked early loading screen, pin occlusion, both languages, stop order, 30 camera views, all 32 recordings, embedded maps, ZIP contents, iPhone launch links, app manifests and offline checksum.'
 );

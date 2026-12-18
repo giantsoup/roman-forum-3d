@@ -2,7 +2,16 @@ import { createHash } from 'node:crypto';
 import { readFile, writeFile, copyFile } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 
-const html = await readFile('dist/index.html', 'utf8');
+// Vite puts the entire inline module in the head. Stream the small loading UI
+// first so progress and retry controls work even during a slow download.
+const built = await readFile('dist/index.html', 'utf8');
+const start = built.indexOf('<script type="module"');
+const end = built.indexOf('</script>', start) + '</script>'.length;
+if (start < 0 || end <= start) throw new Error('Expected an inline guide module');
+const startup = await readFile('public/startup.js', 'utf8');
+const html = (built.slice(0, start) + built.slice(end))
+  .replace(/<script id="startup"[^>]*><\/script>/, () => `<script id="startup">${startup}</script>`)
+  .replace('</body>', () => built.slice(start, end) + '</body>');
 const sha = (data) => createHash('sha256').update(data).digest('hex');
 const worker = await readFile('scripts/sw.js', 'utf8');
 const version = sha(html + worker).slice(0, 16);

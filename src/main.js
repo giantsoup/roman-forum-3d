@@ -1,7 +1,7 @@
 import { setNarration } from './narration.js';
 import { secondaryView } from './data/views.js';
 import { saveOffline, showOffline } from './offline.js';
-import { texturesReady } from './scene/textures.js';
+import { loadTextures } from './scene/textures.js';
 import { createLighting } from './scene/light.js';
 import { createFinish } from './scene/finish.js';
 import { batchLandmarks } from './scene/batch.js';
@@ -24,17 +24,7 @@ const STORAGE_KEYS = {
   visited: 'roman_forum_visited_v1'
 };
 
-function detectInitialLang() {
-  const params = new URLSearchParams(window.location.search);
-  const q = params.get('lang')?.toLowerCase();
-  if (q === 'pl' || q === 'en') return q;
-  try {
-    const saved = localStorage.getItem(STORAGE_KEYS.lang);
-    if (saved === 'pl' || saved === 'en') return saved;
-  } catch (_) {}
-  const nav = (navigator.language || '').toLowerCase();
-  return nav.startsWith('pl') ? 'pl' : 'en';
-}
+const boot = window.guideBoot;
 
 function loadVisited() {
   try {
@@ -51,7 +41,7 @@ function saveVisited(set) {
 }
 
 const state = {
-  lang: detectInitialLang(),
+  lang: boot.lang,
   activeStopId: null, // null = Overview, 1..15 = active stop
   eraMode: 'now', // 'now' | 'blend' | 'ancient'
   eraTarget: 0.0,
@@ -111,41 +101,40 @@ const btnDrawerLang = document.getElementById('btn-drawer-lang');
 // =========================================================================
 // THREE.JS SCENE SETUP (SUNLIT MEDITERRANEAN SKY & MOBILE PERFORMANCE)
 // =========================================================================
-const loading = document.getElementById('load-label');
-const openInBrowser = document.getElementById('open-in-browser');
-openInBrowser.hidden = true;
-loading.textContent = state.lang === 'pl' ? 'Wczytywanie modelu 3D…' : 'Loading the 3D model…';
-function showError() {
-  openInBrowser.hidden = false;
-  loading.textContent =
-    state.lang === 'pl'
-      ? 'Nie udało się wczytać modelu. Otwórz stronę w przeglądarce z obsługą WebGL 2.'
-      : 'Couldn’t load the model. Open this page in a browser with WebGL 2.';
-  document.body.classList.add('failed');
-}
-canvas.addEventListener('webglcontextcreationerror', showError);
+await boot.stage(1);
+canvas.addEventListener('webglcontextcreationerror', () => boot.fail());
+canvas.addEventListener('webglcontextlost', () => {
+  boot.fail('lost');
+  checkFrame = true;
+});
+let checkFrame = true;
 const renderer = new THREE.WebGLRenderer({
   canvas,
   antialias: false,
-  powerPreference: 'high-performance'
+  powerPreference: boot.lite ? 'default' : 'high-performance'
 });
 function setResolution() {
   renderer.setPixelRatio(
-    Math.min(Math.max(1.2, devicePixelRatio), 2.25, Math.sqrt(2550000 / (innerWidth * innerHeight)))
+    boot.lite
+      ? 1
+      : Math.min(Math.max(1.2, devicePixelRatio), 2.25, Math.sqrt(2550000 / (innerWidth * innerHeight)))
   );
 }
 setResolution();
 renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.shadowMap.enabled = true;
+renderer.shadowMap.enabled = !boot.lite;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.shadowMap.autoUpdate = false;
 renderer.shadowMap.needsUpdate = true;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.18;
 
+await boot.stage(2);
+await loadTextures(boot.textures);
+await boot.stage(3);
 const scene = new THREE.Scene();
 const lighting = createLighting(scene, renderer);
-const draw = createFinish(renderer);
+const draw = boot.lite ? (scene, camera) => renderer.render(scene, camera) : createFinish(renderer);
 lighting.setLight(state.sunset ? 'sunset' : 'day');
 const angleButton = document.getElementById('btn-angle');
 const lightButton = document.getElementById('btn-light');
@@ -783,12 +772,6 @@ function updateCompass() {
 let pendingFrame = 0,
   lastShadowEra = false;
 let ready = false;
-texturesReady
-  .then(() => {
-    ready = true;
-    scheduleFrame();
-  })
-  .catch(showError);
 function scheduleFrame() {
   if (ready && !pendingFrame) pendingFrame = requestAnimationFrame(animate);
 }
@@ -832,6 +815,7 @@ frameView();
   }
 }
 
+await boot.stage(4);
 renderUI();
 saveOffline();
 if (
@@ -883,7 +867,31 @@ function animate() {
   draw(scene, camera, moving);
   updateProjectedPins();
   updateCompass();
-  if (!document.body.classList.contains('ready')) document.body.classList.add('ready');
+  if (checkFrame) {
+    const gl = renderer.getContext();
+    if (gl.isContextLost()) return;
+    // Only sample during startup or restoration. A successful render call
+    // can still leave the whole drawing buffer black on a failing GPU.
+    const pixel = new Uint8Array(4);
+    for (const point of [0.5, 0.2, 0.8]) {
+      gl.readPixels(
+        Math.floor(gl.drawingBufferWidth * point),
+        Math.floor(gl.drawingBufferHeight * point),
+        1,
+        1,
+        gl.RGBA,
+        gl.UNSIGNED_BYTE,
+        pixel
+      );
+      if (pixel[0] || pixel[1] || pixel[2]) {
+        checkFrame = false;
+        boot.finish();
+        return;
+      }
+    }
+    boot.fail();
+  }
 }
 
+ready = true;
 scheduleFrame();

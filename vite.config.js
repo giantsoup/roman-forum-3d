@@ -5,7 +5,7 @@ export default defineConfig({
   base: './',
   plugins: [viteSingleFile()],
   build: {
-    target: 'es2020',
+    target: 'es2022',
     assetsInlineLimit: 100000000,
     cssCodeSplit: false,
     outDir: 'dist',

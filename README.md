@@ -13,6 +13,10 @@ The 15 stops start near Via di San Gregorio, cross the Palatine and descend alon
 
 The route, positions, elevations and sculptures are schematic. The ancient view combines different centuries. Use posted paths, opening notices and ticket conditions on site. The Story or Opis panel lists sources for each stop.
 
+## If the guide stalls
+
+The five steps cover opening the guide, starting WebGL, decoding the textures, building the landmarks and drawing the first map. If a step takes over 12 seconds, the guide offers a retry while loading continues. If the page reports a graphics issue, try [lighter graphics](https://giantsoup.github.io/roman-forum-3d/?lite=1). This uses a lower rendering resolution and skips shadows and the final effects pass. It still requires WebGL 2 and includes all stops, audio and languages.
+
 ## Before going offline
 
 ### iPhone and iPad

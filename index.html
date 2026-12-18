@@ -13,19 +13,32 @@
     <title>Roman Forum &amp; Palatine Hill — 3D Walkthrough</title>
   </head>
   <body>
-    <div id="loading" role="status">
-      <svg width="84" height="68" viewBox="0 0 84 68" stroke="currentColor" stroke-width="2" fill="none" aria-hidden="true">
-        <path d="M2 62h80M7 57h70M12 52h60M14 21h56M10 17 42 3l32 14zM20 17h44M16 25v23m4-23v23m12-23v23m4-23v23m12-23v23m4-23v23m12-23v23m4-23v23"/>
-      </svg>
-      <strong>Forum Romanum</strong><span id="load-label">Roma</span>
-      <div id="open-in-browser">
-        <p>On iPhone, open in Safari<br>Na iPhonie otwórz w Safari</p>
-        <a href="https://giantsoup.github.io/roman-forum-3d/?lang=en&amp;setup=1">English</a>
-        <a href="https://giantsoup.github.io/roman-forum-3d/?lang=pl&amp;setup=1">Polski</a>
-        <p>giantsoup.github.io/roman-forum-3d/</p>
+    <div id="loading">
+      <div class="load-inner">
+        <svg width="62" height="50" viewBox="0 0 84 68" stroke="currentColor" stroke-width="2" fill="none" aria-hidden="true">
+          <path d="M2 62h80M7 57h70M12 52h60M14 21h56M10 17 42 3l32 14zM20 17h44M16 25v23m4-23v23m12-23v23m4-23v23m12-23v23m4-23v23m12-23v23m4-23v23"/>
+        </svg>
+        <strong>Forum Romanum</strong>
+        <div id="load-panel" hidden>
+          <p id="load-label" role="status"></p>
+          <ol id="load-steps"></ol>
+          <p id="load-hint" role="status"></p>
+          <div id="load-actions" hidden>
+            <button type="button" id="load-retry"></button>
+            <a id="load-lite"></a>
+          </div>
+        </div>
+        <div id="open-in-browser">
+          <p>On iPhone, open in Safari<br>Na iPhonie otwórz w Safari</p>
+          <a href="https://giantsoup.github.io/roman-forum-3d/?lang=en&amp;setup=1">English</a>
+          <a href="https://giantsoup.github.io/roman-forum-3d/?lang=pl&amp;setup=1">Polski</a>
+          <p>giantsoup.github.io/roman-forum-3d/</p>
+        </div>
       </div>
     </div>
-    <div id="app">
+    <!-- Runs before the embedded model, even if its script never starts. -->
+    <script id="startup" src="/startup.js"></script>
+    <div id="app" inert>
       <!-- 3D WebGL Canvas -->
       <canvas id="scene-canvas" aria-label="Interactive 3D map of the Roman Forum and Palatine Hill"></canvas>
 
