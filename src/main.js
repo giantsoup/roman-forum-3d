@@ -110,8 +110,11 @@ const btnDrawerLang = document.getElementById('btn-drawer-lang');
 // THREE.JS SCENE SETUP (SUNLIT MEDITERRANEAN SKY & MOBILE PERFORMANCE)
 // =========================================================================
 const loading = document.getElementById('load-label');
+const openInBrowser = document.getElementById('open-in-browser');
+openInBrowser.hidden = true;
 loading.textContent = state.lang === 'pl' ? 'Wczytywanie modelu 3D…' : 'Loading the 3D model…';
 function showError() {
+  openInBrowser.hidden = false;
   loading.textContent =
     state.lang === 'pl'
       ? 'Nie udało się wczytać modelu. Otwórz stronę w przeglądarce z obsługą WebGL 2.'
@@ -790,6 +793,13 @@ frameView();
 
 renderUI();
 saveOffline();
+if (
+  new URLSearchParams(location.search).get('setup') === '1' &&
+  !navigator.standalone &&
+  !matchMedia('(display-mode: standalone)').matches
+) {
+  setDrawerOpen(true);
+}
 
 function animate() {
   pendingFrame = 0;

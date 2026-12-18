@@ -9,6 +9,7 @@
     <meta name="theme-color" content="#F5EFE4" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Forum 3D" />
     <title>Roman Forum &amp; Palatine Hill — 3D Walkthrough</title>
   </head>
   <body>
@@ -17,6 +18,12 @@
         <path d="M2 62h80M7 57h70M12 52h60M14 21h56M10 17 42 3l32 14zM20 17h44M16 25v23m4-23v23m12-23v23m4-23v23m12-23v23m4-23v23m12-23v23m4-23v23"/>
       </svg>
       <strong>Forum Romanum</strong><span id="load-label">Roma</span>
+      <div id="open-in-browser">
+        <p>On iPhone, open in Safari<br>Na iPhonie otwórz w Safari</p>
+        <a href="https://giantsoup.github.io/roman-forum-3d/?lang=en&amp;setup=1">English</a>
+        <a href="https://giantsoup.github.io/roman-forum-3d/?lang=pl&amp;setup=1">Polski</a>
+        <p>giantsoup.github.io/roman-forum-3d/</p>
+      </div>
     </div>
     <div id="app">
       <!-- 3D WebGL Canvas -->
@@ -139,6 +146,8 @@
           <strong id="offline-status" role="status"></strong>
           <a id="save-copy" href="./index.html" download="roman-forum-walkthrough.html"></a>
           <p id="offline-hint"></p>
+          <p id="install-hint" hidden></p>
+          <button id="retry-offline" type="button" hidden></button>
         </section>
         <div id="drawer-list" class="drawer-list"></div>
 

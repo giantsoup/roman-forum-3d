@@ -14,9 +14,17 @@ The route, positions, elevations and sculptures are schematic. The ancient view 
 
 ## Before going offline
 
-Open the guide online in a regular browser tab on each phone. Open the route menu and wait for **Ready offline** or **Dostępne offline**. Bookmark the page and reopen it in the same browser in airplane mode. Browser storage can be cleared or evicted. External sources require internet access.
+### iPhone and iPad
 
-For a separate backup, [download the ZIP](https://giantsoup.github.io/roman-forum-3d/roman-forum.zip), extract it, and open the HTML in a browser with WebGL 2. Some file viewers cannot run JavaScript. The HTML embeds all code, maps, text and [texture assets](src/textures/credits.md).
+1. Open the [English setup](https://giantsoup.github.io/roman-forum-3d/?lang=en&setup=1) or [Polish setup](https://giantsoup.github.io/roman-forum-3d/?lang=pl&setup=1) in Safari while online. If you already have the [ZIP](https://giantsoup.github.io/roman-forum-3d/roman-forum.zip), open **START-HERE.pdf** after extraction. The PDF includes both links and a short address to type if the file viewer blocks links.
+2. Tap **Share**, then **Add to Home Screen**. Enable **Open as Web App** if shown and tap **Add**. [Apple’s instructions](https://support.apple.com/guide/iphone/open-as-web-app-iphea86e5236/ios)
+3. While still online, open the new icon on each device. Open the menu and check for **Ready offline** or **Dostępne offline** in that window. Close the guide, turn on airplane mode and reopen the icon to test.
+
+Quick Look can preview the local HTML without running the model. Use Safari for setup. You can also bookmark the page and use the saved copy directly in the same browser. Browser storage can be cleared or evicted. External sources require internet access.
+
+### Computers
+
+Extract the ZIP and open **roman-forum-walkthrough.html** in a browser with WebGL 2. This file embeds the code, maps, text and [texture assets](src/textures/credits.md).
 
 ## Development
 

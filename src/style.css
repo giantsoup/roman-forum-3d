@@ -1034,3 +1034,41 @@ body {
     max-width: 162px;
   }
 }
+
+#open-in-browser {
+  color: #fffaf1;
+  font-size: 14px;
+  line-height: 1.55;
+}
+#open-in-browser a {
+  display: inline-block;
+  background: #fffaf1;
+  color: #842f16;
+  padding: 10px 20px;
+  border-radius: 12px;
+  margin: 2px;
+  font-weight: bold;
+}
+#install-hint {
+  border-top: 1px solid var(--border-warm);
+  margin: 9px 0 0;
+  padding-top: 8px;
+  line-height: 1.4;
+}
+#retry-offline {
+  padding: 8px 12px;
+  margin-top: 6px;
+  color: white;
+  background: var(--terracotta);
+  border-radius: 8px;
+  border: none;
+  font: inherit;
+  cursor: pointer;
+}
+@media (max-height: 600px) {
+  #offline-panel {
+    overflow-y: auto;
+    max-height: 30dvh;
+    flex-shrink: 0;
+  }
+}
