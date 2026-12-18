@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import * as THREE from 'three';
+import { getTerrainHeight } from '../src/scene/terrain.js';
 import { createLandmarks } from '../src/scene/landmarks.js';
 import { batchLandmarks } from '../src/scene/batch.js';
 import { createMaterials } from '../src/scene/materials.js';
@@ -10,7 +11,7 @@ import { createPinVisibility } from '../src/scene/pinVisibility.js';
 import { createRoutePath } from '../src/scene/routePath.js';
 import { STOPS } from '../src/data/stops.js';
 import { scriptFor } from './narration.mjs';
-import { secondaryView } from '../src/data/views.js';
+import { secondaryView, cameraPosition } from '../src/data/views.js';
 
 // Use a curved test hill to catch routes interpolated only at the waypoints.
 const hill = (x, z) => Math.sin(x / 3) + Math.cos(z / 4);
@@ -69,23 +70,45 @@ const materials = createMaterials();
 const model = createLandmarks(materials);
 batchLandmarks(model);
 const landmarks = createPinVisibility([model.root]);
+// Test each segment at its rendered height, including the approach through the gate.
+const walk = createRoutePath(getTerrainHeight, 1).group.children[0].geometry.attributes;
+for (let i = 0; i < walk.instanceStart.count; i++) {
+  const a = new THREE.Vector3().fromBufferAttribute(walk.instanceStart, i);
+  const b = new THREE.Vector3().fromBufferAttribute(walk.instanceEnd, i);
+  assert(!landmarks.blocked(a, b), `Route crosses masonry at sample ${i}`);
+}
 const camera = new THREE.PerspectiveCamera(46, 1);
 const ray = new THREE.Raycaster();
 for (const era of [0, 1]) {
   materials.updateEraMaterials(era, model.ancientGroups, model.ruinOnlyGroups);
-  for (const stop of STOPS) {
-    camera.position.set(...stop.cam);
-    camera.lookAt(...stop.target);
-    camera.updateMatrixWorld();
-    let hits = 0;
-    for (let x = -2; x <= 2; x++) {
-      for (let y = -2; y <= 2; y++) {
-        ray.setFromCamera({ x: x * 0.1, y: y * 0.1 }, camera);
-        const id = landmarks.pick(ray.ray, camera.far)?.mesh.userData.stopId;
-        if (id === stop.id) hits++;
+  for (const [width, height] of [
+    [1024, 768],
+    [375, 634],
+    [375, 812]
+  ]) {
+    camera.aspect = width / height;
+    camera.fov = camera.aspect < 0.85 ? 58 : 46;
+    camera.updateProjectionMatrix();
+    for (const stop of STOPS) {
+      camera.position.set(...cameraPosition(stop.cam, stop.target, camera.aspect, height));
+      camera.lookAt(...stop.target);
+      camera.updateMatrixWorld();
+      let hits = 0;
+      for (let x = -2; x <= 2; x++) {
+        for (let y = -2; y <= 2; y++) {
+          ray.setFromCamera(
+            { x: (x * 0.1) / Math.max(1, camera.aspect), y: y * 0.1 * Math.min(1, camera.aspect) },
+            camera
+          );
+          const id = landmarks.pick(ray.ray, camera.far)?.mesh.userData.stopId;
+          if (id === stop.id) hits++;
+        }
       }
+      assert(
+        hits > 12,
+        `Stop ${stop.id} camera misses ${stop.en.title} at ${width}×${height} in ${era ? 'Ancient' : 'Now'}`
+      );
     }
-    assert(hits > 12, `Stop ${stop.id} camera misses ${stop.en.title} in ${era ? 'Ancient' : 'Now'}`);
   }
 }
 

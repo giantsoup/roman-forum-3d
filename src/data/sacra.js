@@ -1,11 +1,13 @@
+import { at, site } from './site.js';
+
 export const sacra = [
   {
     id: 6,
     key: 'arch-of-titus',
     zone: 'viasacra',
     walkMin: 100,
-    cam: [63, 12, 11],
-    target: [46, 10, 4],
+    cam: [59, 12, -7],
+    target: at(site.titus, 11.2),
     sources: ['https://colosseo.it/en/restauri/arch-of-titus/', 'https://www.yu.edu/cis/activities/arch-of-titus'],
     en: {
       title: 'Arch of Titus',
@@ -33,8 +35,8 @@ export const sacra = [
     key: 'basilica-maxentius',
     zone: 'viasacra',
     walkMin: 115,
-    cam: [24, 20, 19],
-    target: [34, 12, -24],
+    cam: [30, 26, 15],
+    target: at(site.maxentius, 12, 0, 3),
     sources: ['https://colosseo.it/en/marvels/basilica-of-maxentius/'],
     en: {
       title: 'Basilica of Maxentius & Constantine',
@@ -62,8 +64,8 @@ export const sacra = [
     key: 'antoninus-faustina',
     zone: 'viasacra',
     walkMin: 135,
-    cam: [-7, 16, 1],
-    target: [-2, 7.6, -24],
+    cam: [-7, 19, 4],
+    target: at(site.faustina, 7.6),
     sources: ['https://colosseo.it/mirabilia/tempio-di-antonino-e-faustina/'],
     en: {
       title: 'Temple of Antoninus & Faustina',
@@ -91,8 +93,8 @@ export const sacra = [
     key: 'vestal-virgins',
     zone: 'viasacra',
     walkMin: 150,
-    cam: [-5, 35, -16],
-    target: [8, 2, 8],
+    cam: [-14, 39, -17],
+    target: at(site.vestals, 2, -3, 0),
     sources: ['https://colosseo.it/mirabilia/tempio-di-vesta-e-casa-delle-vestali-atrium-vestae/'],
     en: {
       title: 'House of the Vestal Virgins & Temple of Vesta',
@@ -120,8 +122,8 @@ export const sacra = [
     key: 'temple-caesar',
     zone: 'forum',
     walkMin: 170,
-    cam: [-34, 8, -5],
-    target: [-16, 2.1, -8],
+    cam: [-42, 8, -8],
+    target: at(site.caesar, 2.1),
     sources: ['https://colosseo.it/evento/rievocazione-storica-idi-di-marzo/', 'https://penelope.uchicago.edu/encyclopaedia_romana/romanforum/julius.html'],
     en: {
       title: 'Temple of the Deified Julius Caesar',

@@ -1,5 +1,6 @@
+import { at, site, gridBearing } from './data/site.js';
 import { setNarration } from './narration.js';
-import { secondaryView } from './data/views.js';
+import { secondaryView, cameraPosition } from './data/views.js';
 import { saveOffline, showOffline } from './offline.js';
 import { loadTextures } from './scene/textures.js';
 import { createLighting } from './scene/light.js';
@@ -210,18 +211,7 @@ function getResponsiveFov() {
 
 function adjustCamForViewport(camArr, targetArr) {
   const aspect = window.innerWidth / Math.max(1, window.innerHeight);
-  if (aspect >= 0.85) return camArr;
-  // Pull back cleanly in portrait so full monuments & ancient roofs stay framed
-  if (camArr === OVERVIEW_VIEW.cam) {
-    const size = Math.max(1, 0.455 / aspect, 720 / innerHeight);
-    return [10 + 166 * size, 6 + 222 * size, 18 + 30 * size];
-  }
-  const pull = Math.max(1.05, (state.alternate ? 0.54 : 0.64) / aspect);
-  return [
-    targetArr[0] + (camArr[0] - targetArr[0]) * pull,
-    targetArr[1] + (camArr[1] - targetArr[1]) * (pull * 0.92),
-    targetArr[2] + (camArr[2] - targetArr[2]) * pull
-  ];
+  return cameraPosition(camArr, targetArr, aspect, innerHeight, state.alternate);
 }
 
 const camera = new THREE.PerspectiveCamera(
@@ -323,9 +313,9 @@ const pinRecords = STOPS.map((stop) => {
 
 // Subtle orientation tags for iconic non-stop landmarks
 const ORIENTATION_TAGS = [
-  { key: 'colosseum', pos: new THREE.Vector3(108, 22, -4) },
-  { key: 'circusMaximus', pos: new THREE.Vector3(10, 6.5, 112) },
-  { key: 'tabularium', pos: new THREE.Vector3(-86, 31, -20) }
+  { key: 'colosseum', pos: new THREE.Vector3(...at(site.colosseum, 22)) },
+  { key: 'circusMaximus', pos: new THREE.Vector3(...at(site.circus, 6.5)) },
+  { key: 'tabularium', pos: new THREE.Vector3(...at(site.tabularium, 31)) }
 ].map((item) => {
   const el = document.createElement('div');
   el.className = 'landmark-tag';
@@ -804,11 +794,16 @@ btnNext.addEventListener('click', () => {
   }
 });
 
-// Tap compass pill to smoothly snap camera looking straight North (-Z)
+// Tap compass pill to smoothly snap camera looking true north
 compassPill.addEventListener('click', () => {
   const offset = camera.position.clone().sub(controls.target);
   const horiz = Math.hypot(offset.x, offset.z);
-  const newPos = [controls.target.x, camera.position.y, controls.target.z + Math.max(horiz, 16)];
+  const radius = Math.max(horiz, 16);
+  const newPos = [
+    controls.target.x + radius * Math.sin(gridBearing),
+    camera.position.y,
+    controls.target.z + radius * Math.cos(gridBearing)
+  ];
   flyTo(newPos, controls.target.toArray(), 650, false);
 });
 
@@ -843,8 +838,7 @@ const lookDir = new THREE.Vector3();
 
 function updateCompass() {
   camera.getWorldDirection(lookDir);
-  // North is -Z (0 deg). Clockwise angle from North:
-  const angleRad = Math.atan2(lookDir.x, -lookDir.z);
+  const angleRad = Math.atan2(lookDir.x, -lookDir.z) + gridBearing;
   const deg = (angleRad * 180) / Math.PI;
   // Arrow points to North relative to viewer's heading
   compassArrow.style.transform = `rotate(${(-deg).toFixed(1)}deg)`;

@@ -1,3 +1,4 @@
+import { approach, palatinePath, descent, forumPath } from '../data/site.js';
 import { Line2 } from 'three/addons/lines/Line2.js';
 import { LineGeometry } from 'three/addons/lines/LineGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
@@ -11,38 +12,7 @@ export function createRoutePath(getTerrainHeight, pixelRatio) {
   const group = new THREE.Group();
   group.name = 'WalkingRoute';
 
-  // Illustrative waypoints (Palatine ramp -> Stadium -> Augustana -> Flavia -> Belvedere -> Clivus Palatinus -> Arch of Titus -> Via Sacra -> Forum Piazza)
-  const rawPts = [
-    [76, 35], // Stop 1: Via di San Gregorio Gate
-    [68, 48],
-    [58, 66],
-    [40, 66], // Stop 2: Aqueduct & Stadium
-    [26, 74],
-    [18, 72], // Stop 3: Domus Augustana & Circus Maximus Overlook
-    [12, 60],
-    [6, 48], // Stop 4: Domus Flavia
-    [-4, 38],
-    [-12, 29], // Stop 5: Farnese Gardens & Belvedere
-    [4, 24],
-    [24, 16],
-    [40, 8],
-    [46, 4], // Stop 6: Arch of Titus
-    [34, -10],
-    [34, -22], // Stop 7: Basilica of Maxentius
-    [14, -12],
-    [-2, -16], // Stop 8: Temple of Antoninus & Faustina
-    [2, 2],
-    [8, 8], // Stop 9: Vestal Virgins & Temple of Vesta
-    [-6, 0],
-    [-16, -8], // Stop 10: Temple of Julius Caesar
-    [-16, 4], // Stop 11: Temple of Castor & Pollux
-    [-28, 4],
-    [-40, 0], // Stop 12: Basilica Julia & Column of Phocas
-    [-42, -18],
-    [-42, -24], // Stop 13: Curia Julia
-    [-54, -17], // Stop 14: Arch of Septimius Severus & Rostra
-    [-64, -11] // Stop 15: Temple of Saturn & Tabularium
-  ];
+  const rawPts = [...approach.slice(0, -1), ...palatinePath, ...descent.slice(1), ...forumPath];
 
   // Drape the whole curve over the hillside, including the steep slopes between stops.
   const points3D = rawPts.map(([x, z]) => new THREE.Vector3(x, 0, z));

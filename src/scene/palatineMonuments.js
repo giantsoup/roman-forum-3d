@@ -1,3 +1,4 @@
+import { site } from '../data/site.js';
 import * as THREE from 'three';
 import { getTerrainHeight } from './terrain.js';
 import { arcade, block } from './architecture.js';
@@ -80,9 +81,9 @@ export function buildPalatine({
   {
     const g = new THREE.Group();
     const anc = addAncient(g);
-    const angle = -Math.atan2(10, 24);
-    const viaduct = place(g, new THREE.Group(), 62, 0, 67, angle);
-    const channel = place(anc, new THREE.Group(), 62, 0, 67, angle);
+    const [ax, az, angle] = site.aqueduct;
+    const viaduct = place(g, new THREE.Group(), ax, 0, az, angle);
+    const channel = place(anc, new THREE.Group(), ax, 0, az, angle);
     place(viaduct, arcade(32.5, 15.1, 2.5, 5, n.brick, 0.71, 0.72), 0, 0, 0);
     place(viaduct, arcade(32.5, 5.25, 2, 5, n.brick, 0.75, 0.46), 0, 15.1, 0);
     block(viaduct, n.brickDark, 0, 15.1, 0, 32.5, 0.38, 2.74);
@@ -120,9 +121,12 @@ export function buildPalatine({
     }
     block(channel, a.travertine, 0, 21.33, 0, 32.6, 0.25, 2.1);
 
-    const base = terrace(38, 66, 0.24, 14, -14, 18);
+    const [sx, sz, yaw] = site.stadium;
+    const base = terrace(sx, sz, yaw, 14, -16, 20);
     g.add(base);
-    const restored = place(anc, new THREE.Group(), 38, base.position.y, 66, 0.24);
+    const restored = place(anc, new THREE.Group(), sx, base.position.y, sz, yaw);
+    base.scale.set(0.81, 1, 1.14);
+    restored.scale.copy(base.scale);
     block(base, n.brickDark, 0, -1.2, -1.5, 14, 2.3, 25);
     drum(base, n.brickDark, 0, -3.85, 11, 7, 7.5, 24);
     block(base, n.travertineDark, 0, -0.07, -1.5, 13.96, 0.14, 25);
@@ -196,7 +200,7 @@ export function buildPalatine({
 
   // Stop 3. The private apartments wrap three sides of the lower court.
   {
-    const g = terrace(18, 72, 0.2, 20, -10, 10);
+    const g = terrace(...site.augustana, 20, -10, 10);
     const anc = addAncient(g);
     block(g, n.brickDark, 0, -2.2, -0.5, 20, 4.2, 19);
     block(g, n.travertineDark, 0, -0.08, -0.5, 20, 0.16, 19);
@@ -274,7 +278,7 @@ export function buildPalatine({
   // Stop 4. Open the dining room to the viewer so the couches and inlaid
   // floor remain legible from the southwest.
   {
-    const g = terrace(6, 48, 0.2, 18, -20, 14);
+    const g = terrace(...site.flavia, 18, -20, 14);
     const anc = addAncient(g);
     const ruins = addRuinOnly(g);
     block(g, n.brickDark, 0, -1.9, -5.5, 18, 3.6, 29);
@@ -368,7 +372,7 @@ export function buildPalatine({
 
   // Stop 5. An inset terrace keeps the eastern aviary clear of the Aula.
   {
-    const g = terrace(-14.6, 29, 0, 16, -8, 9);
+    const g = terrace(...site.farnese, 16, -8, 9);
     const garden = addRuinOnly(g);
     const anc = addAncient(g);
     const plaster = mats.ruinOnly.baroquePlaster;

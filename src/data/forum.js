@@ -1,11 +1,13 @@
+import { at, site } from './site.js';
+
 export const forum = [
   {
     id: 11,
     key: 'castor-pollux',
     zone: 'forum',
     walkMin: 180,
-    cam: [6, 19, 13.5],
-    target: [-12, 7.4, 8.7],
+    cam: [-3, 21, 10],
+    target: at(site.castor, 7.4, 4, -0.4),
     sources: [
       'https://colosseo.it/sito/wp-content/uploads/2024/03/QuaderniDidattica_Tempio-dei-Castori.pdf',
       'https://penelope.uchicago.edu/Thayer/E/Gazetteer/Places/Europe/Italy/Lazio/Roma/Rome/_Texts/PLATOP%2A/Aedes_Castoris.html'
@@ -36,8 +38,8 @@ export const forum = [
     key: 'basilica-julia',
     zone: 'forum',
     walkMin: 190,
-    cam: [-23, 27, -29],
-    target: [-41, 2.5, 2],
+    cam: [-34, 33, -25],
+    target: at(site.julia, 2.5, 0, -2),
     sources: [
       'https://colosseo.it/sito/wp-content/uploads/2019/06/Basilica-Giulia-Larchitettura.pdf',
       'https://penelope.uchicago.edu/encyclopaedia_romana/romanforum/phocas.html'
@@ -68,8 +70,8 @@ export const forum = [
     key: 'curia-julia',
     zone: 'forum',
     walkMin: 203,
-    cam: [-34, 12, -8],
-    target: [-42, 7, -30],
+    cam: [-42, 13, -2],
+    target: at(site.curia, 7),
     sources: [
       'https://colosseo.it/en/invisible-deposits-conference/the-curia-iulia/',
       'https://colosseo.it/en/opening-times-and-tickets/'
@@ -100,8 +102,8 @@ export const forum = [
     key: 'severus-rostra',
     zone: 'forum',
     walkMin: 215,
-    cam: [-38, 11, -10],
-    target: [-56, 6, -22],
+    cam: [-39, 12, -11],
+    target: at(site.severus, 6),
     sources: [
       'https://colosseo.it/en/marvels/archus-of-septimius-severus/',
       'https://penelope.uchicago.edu/encyclopaedia_romana/romanforum/rostra.html'
@@ -132,8 +134,8 @@ export const forum = [
     key: 'saturn-tabularium',
     zone: 'forum',
     walkMin: 226,
-    cam: [-45, 14, -6],
-    target: [-67, 8, -11],
+    cam: [-71, 16, -15],
+    target: at(site.saturn, 8, 0, -2),
     sources: [
       'https://penelope.uchicago.edu/Thayer/I/Gazetteer/Places/Europe/Italy/Lazio/Roma/Rome/Forum_Romanum/_Texts/Huelsen%2A/2/6.html',
       'https://museicapitolini.org/en/node/2443'

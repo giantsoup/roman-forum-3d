@@ -1,3 +1,4 @@
+import { site, approach, palatinePath, sacredWay } from '../data/site.js';
 import { maps, surface } from './textures.js';
 import { addSurroundings } from './landscape.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -8,68 +9,32 @@ function smoothstep(edge0, edge1, x) {
   return t * t * (3 - 2 * t);
 }
 
-/**
- * Schematic elevation model:
- * - Forum Valley floor: y ≈ 0 (x: -66..16, z: -34..18)
- * - Velian Ridge (Arch of Titus & Basilica of Maxentius): rises gently to y ≈ 6.2 around x=48
- * - Colosseum Valley: slopes back to y ≈ 2.0 at x=95..120
- * - Palatine Hill Plateau: rises steeply south of z=20 to y ≈ 14.5..15.5 (x: -24..58, z: 26..86)
- * - Circus Maximus Valley: drops down south of z=90 to y ≈ 1.0 (z: 96..126)
- * - Capitoline Hill Ridge: rises west of x=-72 to y ≈ 17
- */
+// The long axis of the valley is the local X axis. The broad upper terrace
+// narrows toward the Forum, with a gentler approach from San Gregorio.
 export function getTerrainHeight(x, z) {
-  let h = 0;
+  const ridge = 6.2 * Math.exp(-(((x - 45) / 30) ** 2 + ((z + 2) / 34) ** 2));
+  const west = smoothstep(-31 + 0.19 * z, -12 + 0.19 * z, x);
+  const east = 1 - smoothstep(71 + z * 0.1, 92 + z * 0.1, x);
+  const toe = 10 + 0.002 * (x - 8) ** 2;
+  const north = smoothstep(toe, toe + 14 + 0.28 * Math.max(0, x - 22), z);
+  const south = 1 - smoothstep(100 + 0.09 * x, 115 + 0.09 * x, z);
+  const plateau = west * east * north * south * (14.9 + 0.22 * Math.sin(x * 0.1) * Math.cos(z * 0.07));
+  const capitoline =
+    (1 - smoothstep(-91, -71, x)) * smoothstep(-62, -36, z) * (1 - smoothstep(14, 41, z)) * 17.5;
+  const bank = (1 - smoothstep(-60, -36, z)) * 5.2;
+  let h = Math.max(plateau, capitoline, bank, ridge, smoothstep(67, 90, x) * 1.8);
+  h += 0.1 * Math.sin(x * 0.09) * Math.sin(z * 0.09);
+  // Keep the Forum pavement, the Colosseum apron and the racecourse level.
+  h = THREE.MathUtils.lerp(0.04, h, smoothstep(0, 12, Math.max(x + 1, -x - 71, -z - 32, z - 12)));
+  h = THREE.MathUtils.lerp(1.8, h, smoothstep(25, 33, Math.hypot(x - 115, z + 28)));
+  h = THREE.MathUtils.lerp(h, 0.45, smoothstep(110, 120, z));
 
-  // 1. Velian Saddle (Arch of Titus & Temple of Venus & Roma)
-  const velianX = Math.exp(-Math.pow((x - 52) / 30, 2));
-  const velianZ = Math.exp(-Math.pow((z + 2) / 34, 2));
-  h += 6.2 * velianX * velianZ;
-
-  // 2. Gentle eastern Colosseum basin rise
-  const eastBase = smoothstep(55, 90, x) * 1.8;
-  h += eastBase;
-
-  // 3. Palatine Hill elevated plateau (south of Forum, north of Circus Maximus)
-  const palWest = smoothstep(-36, -18, x);
-  const palEast = 1 - smoothstep(48, 72, x);
-  const palNorth = smoothstep(14, 28, z);
-  const palSouth = 1 - smoothstep(78, 94, z);
-  const palMask = palWest * palEast * palNorth * palSouth;
-  const palUndulation = 0.5 * Math.sin(x * 0.06) * Math.cos(z * 0.07);
-  h = Math.max(h, palMask * (14.8 + palUndulation));
-
-  // Smooth ramp up from Via di San Gregorio (SE Palatine entrance)
-  const rampX = smoothstep(44, 78, x) * (1 - smoothstep(78, 98, x));
-  const rampZ = smoothstep(26, 46, z) * (1 - smoothstep(68, 86, z));
-  const rampH = (1 - smoothstep(46, 78, x)) * 12.5 * rampX * rampZ;
-  h = Math.max(h, rampH);
-
-  // 4. Capitoline Hill ridge on the west side (behind Temple of Saturn & Tabularium)
-  const capMask = 1 - smoothstep(-94, -68, x);
-  const capZ = smoothstep(-62, -40, z) * (1 - smoothstep(14, 42, z));
-  h = Math.max(h, capMask * capZ * 17.5);
-
-  // 5. Slight northern terrace along Via dei Fori Imperiali (behind Curia & Antoninus)
-  const northBank = 1 - smoothstep(-56, -34, z);
-  h = Math.max(h, northBank * 5.2);
-
-  // 6. Subtle organic micro-variation on outskirts
-  h += 0.14 * Math.sin(x * 0.09) * Math.sin(z * 0.09);
-
-  // Keep central Forum Piazza crisp & flat near y = 0
-  const piazzaFlat =
-    smoothstep(-62, -52, x) *
-    (1 - smoothstep(4, 16, x)) *
-    smoothstep(-26, -18, z) *
-    (1 - smoothstep(10, 18, z));
-  h = THREE.MathUtils.lerp(h, 0.05, piazzaFlat * 0.85);
-
-  // The excavated platform cuts into the Velian slope.
-  const bx = (x - 34) * 0.976 - (z + 26) * 0.218;
-  const bz = (x - 34) * 0.218 + (z + 26) * 0.976;
+  // Flat excavation beneath the surviving northern aisle and the ancient nave.
+  const [mx, mz, angle] = site.maxentius;
+  const bx = (x - mx) * Math.cos(angle) - (z - mz) * Math.sin(angle);
+  const bz = (x - mx) * Math.sin(angle) + (z - mz) * Math.cos(angle);
   const edge = Math.max(Math.abs(bx) - 13, Math.abs(bz - 3.7) - 11);
-  h = THREE.MathUtils.lerp(1.92, h, smoothstep(0.3, 4.5, edge));
-  return h;
+  return THREE.MathUtils.lerp(1.92, h, smoothstep(0.3, 4.5, edge));
 }
 
 export function createTerrain(mats) {
@@ -77,16 +42,15 @@ export function createTerrain(mats) {
   group.name = 'Terrain';
 
   // High-enough resolution heightfield without blowing up triangle budget
-  const sizeX = 280;
-  const sizeZ = 220;
-  const segX = 160;
-  const segZ = 130;
+  const sizeX = 310;
+  const sizeZ = 264;
+  const segX = 192;
+  const segZ = 162;
   const geo = new THREE.PlaneGeometry(sizeX, sizeZ, segX, segZ);
   geo.rotateX(-Math.PI / 2);
 
-  // Offset center so terrain frames X: [-115, 165], Z: [-70, 150]
   const offsetX = 20;
-  const offsetZ = 34;
+  const offsetZ = 44;
 
   const pos = geo.attributes.position;
   const colors = new Float32Array(pos.count * 3);
@@ -98,9 +62,9 @@ export function createTerrain(mats) {
     pos.setXYZ(i, x, y, z);
     const slope = Math.hypot(getTerrainHeight(x + 1, z) - y, getTerrainHeight(x, z + 1) - y);
     const wave = Math.sin(x * 0.33 + z * 0.4) * Math.cos(z * 0.64) + Math.sin(x * 0.7 - z * 0.2) * 0.45;
-    const plaza = Math.max(Math.abs(x + 18) - 45, Math.abs(z + 8) - 22);
-    const arch = Math.hypot(x - 90, z - 22) - 8;
-    const colosseum = Math.hypot((x - 108) * 0.86, z + 4) - 18;
+    const plaza = Math.max(Math.abs(x + 26) - 42, Math.abs(z + 7) - 15);
+    const arch = Math.hypot(x - 92, z) - 9;
+    const colosseum = Math.hypot((x - 115) * 0.86, z + 28) - 23;
     const soil = 1 - smoothstep(-1, 5, Math.min(plaza, arch, colosseum) + wave * 1.8);
     colors.set(
       [Math.max(soil, 0.09 + 0.13 * wave), smoothstep(0.36, 0.98, slope), 0.92 + 0.11 * wave],
@@ -134,7 +98,7 @@ export function createTerrain(mats) {
   group.add(terrainMesh);
 
   // Forum Piazza travertine stone pavement
-  const piazzaGeo = new THREE.PlaneGeometry(58, 22);
+  const piazzaGeo = new THREE.PlaneGeometry(30, 13);
   piazzaGeo.rotateX(-Math.PI / 2);
   const piazzaMat = new THREE.MeshStandardMaterial({
     ...surface('paving', 0.48, 9, 3.4),
@@ -142,24 +106,14 @@ export function createTerrain(mats) {
     roughness: 0.88
   });
   const piazza = new THREE.Mesh(piazzaGeo, piazzaMat);
-  piazza.position.set(-36, 0.14, -7);
+  piazza.position.set(-41, 0.14, -6.6);
+  piazza.rotation.y = 0.055;
   piazza.receiveShadow = true;
   group.add(piazza);
 
   // Via Sacra paved basalt road ribbon hugging the terrain
-  const viaSacraPoints = [
-    [96, 10],
-    [82, 10],
-    [66, 7],
-    [46, 4],
-    [28, -4],
-    [10, -8],
-    [-8, -11],
-    [-26, -13],
-    [-46, -15],
-    [-58, -16],
-    [-66, -11]
-  ].map(([x, z]) => new THREE.Vector3(x, getTerrainHeight(x, z) + 0.22, z));
+  const drape = (points) => points.map(([x, z]) => new THREE.Vector3(x, getTerrainHeight(x, z) + 0.22, z));
+  const viaSacraPoints = drape(sacredWay);
 
   group.add(createRoadRibbon(viaSacraPoints, 3.8, mats.now.basaltRoad));
   // Edge stones pick out the road in shadow and follow its slope.
@@ -194,34 +148,148 @@ export function createTerrain(mats) {
   edging.receiveShadow = true;
   group.add(edging);
 
-  // Secondary Palatine walking path (Via di San Gregorio -> Stadium -> Domus Flavia -> Farnese -> Arch of Titus)
-  const palPathPts = [
-    [89, 19],
-    [84, 30],
-    [74, 36],
-    [66, 52],
-    [56, 49],
-    [40, 47],
-    [25, 57],
-    [12, 59],
-    [-5, 52],
-    [-6, 36],
-    [-12, 29],
-    [8, 24],
-    [28, 16],
-    [44, 6]
-  ].map(([x, z]) => new THREE.Vector3(x, getTerrainHeight(x, z) + 0.2, z));
-
+  // Footpaths and perimeter roads use the same site plan as the dashed tour.
   const gravelMat = new THREE.MeshStandardMaterial({
     map: maps.soil,
     color: 0xffedcd,
     roughness: 0.95
   });
-  group.add(createRoadRibbon(palPathPts, 2.5, gravelMat));
+  for (const path of [
+    palatinePath,
+    approach,
+    [
+      [-11, 15],
+      [3, 14],
+      [24, 13],
+      [39, 9],
+      [42, 5]
+    ],
+    [
+      [43, 16],
+      [46, 31],
+      [48, 42],
+      [58, 44],
+      [71, 42],
+      [81, 36],
+      [86, 21],
+      [84, 8],
+      [68, 6],
+      [48, 6]
+    ],
+    [
+      [43, 21],
+      [44, 35],
+      [47, 45]
+    ],
+    [
+      [4, 30],
+      [-8, 31],
+      [-7, 44],
+      [7, 45],
+      [13, 39]
+    ],
+    [
+      [4, 31],
+      [4, 44],
+      [3, 52],
+      [14, 54],
+      [19, 43]
+    ],
+    [
+      [18, 42],
+      [19, 54],
+      [19, 70],
+      [21, 82],
+      [29, 91]
+    ],
+    [
+      [58, 13],
+      [72, 13],
+      [72, 33],
+      [53, 33],
+      [53, 13],
+      [58, 13]
+    ],
+    [
+      [48, 43],
+      [64, 41],
+      [72, 33]
+    ],
+    [
+      [-55, 0],
+      [-43, -1.5],
+      [-30, -2],
+      [-19, -1],
+      [-18, -6]
+    ],
+    [
+      [-29, -14],
+      [-29, -5],
+      [-31, -1]
+    ]
+  ])
+    group.add(createRoadRibbon(drape(path), 1.52, gravelMat, 0.15));
+  for (const road of [
+    [
+      [85, -43],
+      [85, -25],
+      [87, -8],
+      [88, 2],
+      [96, 8],
+      [99, 16],
+      [108, 57],
+      [119, 97],
+      [125, 121],
+      [131, 143],
+      [140, 165]
+    ],
+    [
+      [95, 8],
+      [104, 5],
+      [119, 0],
+      [137, -6],
+      [151, -11],
+      [166, -13]
+    ],
+    [
+      [-104, 68],
+      [-73, 74],
+      [-30, 102],
+      [-21, 106],
+      [13, 111],
+      [50, 114],
+      [89, 117],
+      [125, 121]
+    ],
+    [
+      [-118, -65],
+      [-74, -48],
+      [-41, -43],
+      [-7, -41],
+      [27, -42],
+      [57, -43],
+      [85, -43],
+      [100, -51],
+      [123, -53],
+      [146, -50],
+      [168, -40]
+    ],
+    [
+      [-65, 18],
+      [-64, 32],
+      [-67, 49],
+      [-54, 66],
+      [-30, 102]
+    ]
+  ])
+    group.add(createRoadRibbon(drape(road), 4, mats.now.basaltRoad));
 
   // Circus Maximus sunken racing track footprint (south orientation landmark)
   const circusGroup = new THREE.Group();
-  circusGroup.position.set(10, getTerrainHeight(10, 112) + 0.25, 112);
+  const [cx, cz, yaw] = site.circus;
+  circusGroup.position.set(cx, getTerrainHeight(cx, cz) + 0.25, cz);
+  circusGroup.rotation.y = yaw;
+  circusGroup.scale.set(1.77, 1, 1.16);
   const trackShape = new THREE.Shape();
   const tw = 58;
   const th = 14;
@@ -262,7 +330,7 @@ export function createTerrain(mats) {
   return group;
 }
 
-function createRoadRibbon(points, width, material) {
+function createRoadRibbon(points, width, material, lift = 0.22) {
   const curve = new THREE.CatmullRomCurve3(points);
   const steps = points.length * 10;
   const positions = [];
@@ -279,8 +347,8 @@ function createRoadRibbon(points, width, material) {
     const leftPt = p.clone().addScaledVector(right, -half);
     const rightPt = p.clone().addScaledVector(right, half);
     // Re-sample ground height slightly to stay flush
-    leftPt.y = getTerrainHeight(leftPt.x, leftPt.z) + 0.22;
-    rightPt.y = getTerrainHeight(rightPt.x, rightPt.z) + 0.22;
+    leftPt.y = getTerrainHeight(leftPt.x, leftPt.z) + lift;
+    rightPt.y = getTerrainHeight(rightPt.x, rightPt.z) + lift;
 
     positions.push(leftPt.x, leftPt.y, leftPt.z, rightPt.x, rightPt.y, rightPt.z);
     uvs.push(0, t * 42, 1, t * 42);
@@ -308,68 +376,158 @@ function createMediterraneanTrees() {
   const treeGroup = new THREE.Group();
   treeGroup.name = 'Trees';
 
-  // Iconic Rome umbrella stone pine coordinates (carefully avoiding monuments & paths)
+  // Crowns follow the belts around the hill. Keep the open Forum, palace
+  // courtyards, arena plaza and stadium lawn clear.
   const pineCoords = [
-    [82, 42],
-    [78, 48],
-    [70, 44],
-    [64, 34],
-    [58, 42],
-    [52, 54],
-    [48, 84],
-    [32, 86],
-    [4, 84],
-    [-10, 62],
-    [-16, 48],
-    [-26, 34],
-    [-26, 22],
-    [34, 32],
-    [54, 24],
-    [62, 18],
-    [80, -24],
-    [58, -32],
-    [14, -36],
-    [-18, -40],
-    [-60, -38],
-    [-76, 12],
-    [-56, 24],
-    [-38, 28],
-    [24, 22],
-    [48, 22],
-    [72, 62],
-    [68, 76],
-    ...Array.from({ length: 31 }, (_, i) => [i * 5.4 - 81, -49 + Math.sin(i * 27) * 5]),
-    ...Array.from({ length: 23 }, (_, i) => [-34 - Math.sin(i * 37) * 7, 28 + i * 2.9]),
-    ...Array.from({ length: 23 }, (_, i) => [108 + Math.sin(i * 13) * 8, 22 + i * 3.2]),
-    ...Array.from({ length: 19 }, (_, i) => [-20 + i * 4.3, 91 + Math.sin(i * 76) * 3])
+    // Southern edge of the Basilica Julia and Via Nova
+    [-57, 16],
+    [-51, 16],
+    [-45, 17],
+    [-40, 16],
+    [-35, 16],
+    [-30, 17],
+    [-22, 19],
+    [-12, 18],
+    [-4, 17],
+    [2, 18],
+    [22, 8],
+    [28, 7],
+    [34, 6],
+    [35, -9],
+    [40, -12],
+    // Farnese grove, west and south of the parterres
+    [-12, 25],
+    [-7, 23],
+    [-3, 24],
+    [-15, 34],
+    [-10, 37],
+    [-16, 41],
+    [-11, 47],
+    [-6, 51],
+    [-2, 49],
+    [2, 56],
+    [8, 52],
+    [12, 58],
+    [16, 56],
+    [22, 49],
+    [24, 44],
+    [29, 37],
+    [32, 32],
+    [31, 27],
+    [32, 17],
+    [37, 19],
+    [36, 35],
+    [37, 41],
+    // Western slope and the terraces facing the Circus
+    [-14, 57],
+    [-18, 64],
+    [-11, 69],
+    [-7, 78],
+    [-2, 83],
+    [3, 92],
+    [8, 94],
+    [15, 97],
+    [21, 98],
+    [27, 103],
+    [31, 96],
+    [33, 104],
+    [40, 107],
+    [49, 108],
+    [55, 109],
+    [77, 109],
+    [86, 111],
+    // Clivus Palatinus, Vigna Barberini and the San Gregorio approach
+    [48, 12],
+    [54, 10],
+    [62, 9],
+    [69, 10],
+    [74, 12],
+    [80, 14],
+    [81, 23],
+    [79, 30],
+    [74, 38],
+    [62, 40],
+    [55, 39],
+    [49, 35],
+    [48, 28],
+    [50, 22],
+    [57, 48],
+    [65, 48],
+    [72, 51],
+    [77, 56],
+    [82, 50],
+    [86, 45],
+    [91, 39],
+    [89, 32],
+    [90, 24],
+    [102, 12],
+    [95, 29],
+    [97, 39],
+    [99, 48],
+    [83, 66],
+    [78, 72],
+    [84, 76],
+    [79, 83],
+    [86, 88],
+    [90, 94],
+    [99, 98],
+    [105, 90],
+    [112, 103],
+    [110, 68],
+    [115, 69],
+    [112, 52],
+    [109, 37],
+    [106, 20],
+    [113, 9],
+    [127, 4],
+    [134, 9],
+    [-69, -29],
+    [-62, -33],
+    [-53, -36],
+    [-37, -33],
+    [-15, -35],
+    [0, -33],
+    [46, -35],
+    [69, -36]
   ];
-
-  // Tall slender Italian cypresses (Farnese Gardens, Via di San Gregorio, Vestals edge)
   const cypressCoords = [
-    [76, 31],
-    [72, 33],
-    [79, 39],
-    [68, 39],
-    [-23.8, 28],
-    [-23.4, 32],
-    [-5, 26],
-    [-5, 30],
-    [-23, 35],
-    [-5, 36],
-    [-20, 38],
-    [-2, 38],
-    [22, 21],
-    [14, 21],
-    [4, 21],
-    [36, 44],
-    [28, 46],
-    [-26, 46],
-    [-24, 54],
-    [56, 78],
-    [76, 16],
-    [103, 35],
-    [58, -18],
-    [16, -24]
+    [0, 28],
+    [0, 34],
+    [0, 40],
+    [7, 48],
+    [12, 48],
+    [17, 46],
+    [25, 22],
+    [26, 28],
+    [27, 34],
+    [38, 24],
+    [38, 28],
+    [39, 32],
+    [39, 36],
+    [49, 10],
+    [49, 15],
+    [49, 20],
+    [54, 4],
+    [59, 3],
+    [64, 2],
+    [69, 1],
+    [74, 0],
+    [79, -1],
+    [88, 51],
+    [92, 52],
+    [96, 52],
+    [99, 62],
+    [95, 63],
+    [91, 65],
+    [12, 70],
+    [12, 77],
+    [14, 85],
+    [26, 92],
+    [32, 91],
+    [-18, 16],
+    [-4, 12],
+    [6, 11],
+    [11, 10]
   ];
 
   const trunkMat = new THREE.MeshStandardMaterial({ map: maps.rock, color: 0x966a51, roughness: 1 });
@@ -433,7 +591,7 @@ function createMediterraneanTrees() {
       getTerrainHeight(x, z - 1.5),
       getTerrainHeight(x, z + 1.5)
     );
-    const s = 0.85 + ((idx * 17) % 10) * 0.04;
+    const s = 0.63 + ((idx * 17) % 10) * 0.034;
     dummy.position.set(x, y - 0.15, z);
     dummy.scale.set(s, s, s);
     dummy.rotation.y = idx * 1.1;

@@ -1,11 +1,13 @@
+import { at, site } from './site.js';
+
 export const palatine = [
   {
     id: 1,
     key: 'san-gregorio',
     zone: 'palatine',
     walkMin: 0,
-    cam: [83, 15, 48],
-    target: [90, 6.8, 22],
+    cam: [95, 16, 28],
+    target: at(site.constantine, 6.8),
     sources: [
       'https://colosseo.it/en/how-to-get-here/',
       'https://colosseo.it/en/area/arch-of-constantine-and-meta-sudans/'
@@ -36,8 +38,8 @@ export const palatine = [
     key: 'aqueduct-stadium',
     zone: 'palatine',
     walkMin: 20,
-    cam: [53, 49, 96],
-    target: [38, 16, 66],
+    cam: [62, 51, 122],
+    target: at(site.stadium, 16),
     sources: [
       'https://colosseo.it/en/marvels/palatine-stadium/',
       'https://penelope.uchicago.edu/Thayer/E/Gazetteer/Places/Europe/Italy/Lazio/Roma/Rome/_Texts/PLATOP%2A/Aqua_Claudia.html',
@@ -69,8 +71,8 @@ export const palatine = [
     key: 'domus-augustana',
     zone: 'palatine',
     walkMin: 40,
-    cam: [22, 41, 97],
-    target: [18, 16, 72],
+    cam: [41, 42, 116],
+    target: at(site.augustana, 16),
     sources: [
       'https://colosseo.it/en/itineraries/palatium-living-on-the-palatine-from-the-foundation-of-rome-to-the-modern-age/',
       'https://colosseo.it/en/2021/09/the-water-of-the-fountain-with-a-peltae-motif-in-the-domus-augustana-is-flowing-again-as-part-of-the-green-commitment-of-the-parco/',
@@ -102,8 +104,8 @@ export const palatine = [
     key: 'domus-flavia',
     zone: 'palatine',
     walkMin: 55,
-    cam: [-8, 38, 65],
-    target: [6, 15, 48],
+    cam: [21, 39, 85],
+    target: at(site.flavia, 15.5),
     sources: [
       'https://colosseo.it/en/itineraries/palatium-living-on-the-palatine-from-the-foundation-of-rome-to-the-modern-age/',
       'https://colosseo.it/percorsi/camminare-sulla-storia-mosaici-e-pavimenti-in-marmo-del-palatino/'
@@ -134,8 +136,8 @@ export const palatine = [
     key: 'farnese-belvedere',
     zone: 'palatine',
     walkMin: 75,
-    cam: [-5, 38, 13],
-    target: [-14.6, 17.4, 29],
+    cam: [28, 39, 15],
+    target: at(site.farnese, 17.4),
     sources: [
       'https://colosseo.it/en/marvels/horti-farnesiani/',
       'https://colosseo.it/en/itineraries/palatium-living-on-the-palatine-from-the-foundation-of-rome-to-the-modern-age/',

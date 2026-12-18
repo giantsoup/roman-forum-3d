@@ -83,8 +83,10 @@ export function addSurroundings(group, height) {
   for (let i = 0; i < 470; i++) {
     const a = i * 2.4,
       r = 1 + random() * 0.86;
-    const x = 12 + Math.cos(a) * r * 142,
-      z = 28 + Math.sin(a) * r * 114;
+    const x = 22 + Math.cos(a) * r * 150,
+      z = 37 + Math.sin(a) * r * 128;
+    if (x > -49 && x < 132 && z > 87 && z < 167) continue;
+    if (x > 76 && x < 153 && z > -61 && z < 40) continue;
     const w = 6 + random() * 11,
       d = 6 + random() * 9,
       h = 4 + random() * 10;
@@ -93,16 +95,44 @@ export function addSurroundings(group, height) {
     blocks.push([x, h / 2 - 1, z, w, h, d, yaw, tint]);
     roofs.push([x, h - 0.35, z, w * 0.76, 1.8, d * 0.76, yaw + Math.PI / 4, 0xad6950]);
   }
+  // Low city blocks mark the southern edge of the Forum, the slopes
+  // beyond the Via dei Fori Imperiali and the street east of the gate.
+  for (const [x0, z0, angle, count, depth] of [
+    [-59, 23, -0.06, 4, 9],
+    [-58, 34, 0.04, 4, 8],
+    [-57, 46, -0.14, 3, 10],
+    [-49, 57, -0.22, 2, 9],
+    [-80, 23, -0.08, 2, 10],
+    [-84, 38, 0.1, 2, 11],
+    [-81, -28, 0.08, 3, 9],
+    [-97, -13, 0.05, 2, 13],
+    [-28, -74, 0.01, 11, 10],
+    [14, -60, 0.03, 8, 9],
+    [128, 39, -1.29, 4, 9],
+    [113, 19, 0.24, 3, 9]
+  ]) {
+    for (let i = 0; i < count; i++) {
+      const x = x0 + 9 * i * Math.cos(angle),
+        z = z0 - 9 * i * Math.sin(angle);
+      const h = 5 + random() * 3.5,
+        base = height(x, z);
+      blocks.push([x, base + h / 2 - 1, z, 8.6, h + 2, depth, angle, [0xe5cda7, 0xd4bda0, 0xc99470][i % 3]]);
+      roofs.push([x, base + h + 0.7, z, 6.5, 1.8, depth * 0.75, angle + Math.PI / 4, 0xad6950]);
+    }
+  }
+
   for (let i = 0; i < 300; i++) {
     const a = i * 2.399,
       r = 0.88 + random() * 0.35;
     const x = 10 + Math.cos(a) * 140 * r,
       z = 28 + Math.sin(a) * 105 * r;
-    if ((z > 88 && Math.abs(x) < 50) || (x < -68 && x > -108 && z < 22 && z > -49)) continue;
+    if (x > -48 && x < 134 && z > 85) continue;
+    if (x > 77 && x < 149 && z > -63 && z < 44) continue;
+    if (x < -68 && x > -108 && z < 22 && z > -49) continue;
     const size = 1.6 + random() * 3.3;
     woods.push([
       x,
-      Math.min(height(x, z), 5),
+      height(x, z),
       z,
       size,
       size * (0.85 + random()),
@@ -113,16 +143,18 @@ export function addSurroundings(group, height) {
   }
   // Tumbled limestone blocks at the edges of excavated foundations.
   for (const [cx, cz, length] of [
-    [-40, 14, 28],
-    [-23, -16, 17],
-    [8, -17, 12],
-    [42, -6, 10],
-    [18, 29, 18],
-    [-6, 57, 15],
-    [39, 45, 13],
-    [-58, -31, 11],
-    [-37, -40, 18],
-    [62, 1, 13]
+    [-47, 17, 23],
+    [-27, -31, 16],
+    [3, -18, 9],
+    [21, -11, 17],
+    [22, 32, 8],
+    [11, 70, 12],
+    [62, 63, 10],
+    [-64, -24, 9],
+    [-39, -35, 15],
+    [67, -32, 21],
+    [44, 104, 12],
+    [83, 97, 14]
   ]) {
     for (let i = 0; i < 26; i++) {
       const x = cx + (random() - 0.5) * length,
@@ -142,27 +174,44 @@ export function addSurroundings(group, height) {
   }
   // Irregular beds of low Mediterranean scrub around the excavations.
   for (const [x0, z0, length, dir] of [
-    [50, 10, 17, 0.21],
-    [52, -2, 15, 0.19],
-    [58, 12, 16, 0.21],
-    [75, 30, 12, 0.7],
-    [86, 37, 18, 1.08],
-    [93, 12, 11, 0.22],
-    [-59, 14, 28, 0.11],
-    [11, -34, 15, -0.17],
-    [52, -34, 19, 0.23],
-    [53, 37, 18, 1.5],
-    [0, 19, 21, -0.3],
-    [-75, 3, 15, 0.82],
-    [-61, -33, 17, 1.21],
-    [6, -21, 8, 1.4],
-    [-30, 47, 51, 1.16],
-    [-41, -47, 33, -0.21],
-    [28, 37, 19, 0.73],
-    [36, 91, 43, 0.21],
-    [-26, 63, 35, 1.5]
+    // Narrow planting strips beside the excavations and Via Nova.
+    [-45, 15, 28, -0.09],
+    [-21, 17, 13, 0.12],
+    [-3, 17, 15, 0.1],
+    [20, 9, 12, 0.05],
+    [32, 5, 12, -0.24],
+    [37, -9, 7, -0.25],
+    [-68, -24, 16, 1.45],
+    [-39, -34, 13, 0.21],
+    [-21, -33, 18, 0.05],
+    // Formal garden edges and shaded western slope.
+    [1, 36, 15, 1.57],
+    [-6, 37, 12, 1.57],
+    [8, 48, 16, 0.05],
+    [25, 28, 13, 1.55],
+    [32, 38, 13, -0.15],
+    [38, 31, 17, 1.48],
+    [-13, 51, 30, 1.4],
+    [1, 85, 23, 0.93],
+    [18, 98, 22, 0.27],
+    [10, 61, 12, 1.4],
+    [19, 85, 11, 0.43],
+    [40, 106, 17, 0.1],
+    // Vigna Barberini, Via di San Gregorio and the stadium slope.
+    [61, 9, 23, 0.06],
+    [77, 22, 16, 1.35],
+    [63, 36, 18, 0.02],
+    [50, 23, 16, 1.42],
+    [86, 32, 25, 1.56],
+    [99, 41, 20, 1.34],
+    [78, 50, 13, -0.1],
+    [84, 77, 20, 1.54],
+    [95, 89, 22, 1.11],
+    [112, 51, 24, 1.37],
+    [101, 21, 16, 1.27],
+    [75, 107, 21, 0.05]
   ]) {
-    for (let i = 0; i < length * 3; i++) {
+    for (let i = 0; i < length * 2; i++) {
       const t = (random() - 0.5) * length;
       const x = x0 + t * Math.cos(dir) + random() * 2,
         z = z0 + t * Math.sin(dir) + random() * 2;

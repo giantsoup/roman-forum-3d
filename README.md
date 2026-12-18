@@ -13,7 +13,9 @@ The 15 stops start near Via di San Gregorio, cross the Palatine and descend alon
 - Switch between present ruins, a gold reconstruction overlay, and the reconstructed buildings. The sun switches lighting, the camera changes viewpoint and the four corners hide the guide. Tap the remaining button to restore it.
 - Try [Titus’s relief at sunset](https://giantsoup.github.io/roman-forum-3d/?stop=6&angle=2&light=sunset) or [the reconstructed palace court](https://giantsoup.github.io/roman-forum-3d/?stop=4&era=ancient).
 
-The route, positions, elevations and sculptures are schematic. The ancient view combines different centuries. Use posted paths, opening notices and ticket conditions on site. The Story or Opis panel lists sources for each stop.
+The layout was checked against [Google Maps satellite view](https://www.google.com/maps/@41.8901,12.4864,17z/data=!3m1!1e3) and [Google Earth historical imagery for October 12, 2026](https://earth.google.com/web/@41.89009984,12.4864002,40.01127794a,1693.32110638d,35y,-0h,0t,0r/data=ChYqEAgBEgoyMDI2LTEwLTEyGAFCAggBQgIIAA). The local grid follows the Forum valley. The compass accounts for its approximate 30° rotation. The guide contains no satellite images and requests no map tiles.
+
+Monument footprints, paths, elevation, tree groups and hedges are approximations. Individual plants, background buildings and secondary details are illustrative. Ancient mode combines different centuries and keeps the modern landscape for orientation. Follow posted paths, closures and ticket conditions on site. The Story or Opis panel lists sources for each stop.
 
 ## If the guide stalls
 

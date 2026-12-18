@@ -1,3 +1,4 @@
+import { site } from '../data/site.js';
 import { buildForum } from './forumMonuments.js';
 import { buildPalatine } from './palatineMonuments.js';
 import { inscription, decorateArch, arcade, amphitheatre, basilicaVaults, block } from './architecture.js';
@@ -95,12 +96,13 @@ export function createLandmarks(mats) {
   }
 
   // =========================================================================
-  // ORIENTATION LANDMARK: THE COLOSSEUM (East, x = 108, z = -4)
+  // ORIENTATION LANDMARK: THE COLOSSEUM
   // =========================================================================
   {
     const g = new THREE.Group();
-    const cx = 108;
-    const cz = -4;
+    const [cx, cz, yaw] = site.colosseum;
+    g.rotation.y = yaw;
+    g.scale.set(1.16, 1, 1.16);
     const cy = getTerrainHeight(cx, cz);
     g.position.set(cx, cy - 0.4, cz);
 
@@ -114,13 +116,11 @@ export function createLandmarks(mats) {
   // =========================================================================
   {
     const g = new THREE.Group();
-    // Arch of Constantine sits SW of Colosseum at (90, y, 22)
-    const ax = 90;
-    const az = 22;
+    const [ax, az, archYaw] = site.constantine;
     const ay = getTerrainHeight(ax, az);
     const archGroup = new THREE.Group();
     archGroup.position.set(ax, ay - 0.2, az);
-    archGroup.rotation.y = 0.22; // faces north-south along Via di San Gregorio
+    archGroup.rotation.y = archYaw;
 
     const arch = makeTriumphalArch({
       width: 11.5,
@@ -157,13 +157,12 @@ export function createLandmarks(mats) {
     ancArch.add(quad);
     g.add(archGroup);
 
-    // Via di San Gregorio entrance gate & ticket pergola (x = 74, z = 36)
-    const gx = 74;
-    const gz = 36;
+    // Via di San Gregorio entrance gate & ticket pergola
+    const [gx, gz, gateYaw] = site.gate;
     const gy = getTerrainHeight(gx, gz);
     const gate = new THREE.Group();
     gate.position.set(gx, gy - 0.15, gz);
-    gate.rotation.y = -0.5;
+    gate.rotation.y = gateYaw;
 
     const wallL = new THREE.Mesh(new THREE.BoxGeometry(3.2, 3.6, 1.2), mats.now.brick);
     wallL.position.set(-3.4, 1.8, 0);
@@ -195,12 +194,10 @@ export function createLandmarks(mats) {
   // =========================================================================
   {
     const g = new THREE.Group();
-    const x = 46;
-    const z = 4;
+    const [x, z, yaw] = site.titus;
     const y = getTerrainHeight(x, z);
     g.position.set(x, y - 0.1, z);
-    // Oriented so Via Sacra passes right through it east-west!
-    g.rotation.y = Math.PI / 2 - 0.24;
+    g.rotation.y = yaw;
 
     const arch = makeTriumphalArch({
       width: 8.0,
@@ -239,11 +236,11 @@ export function createLandmarks(mats) {
   // =========================================================================
   {
     const g = new THREE.Group();
-    const x = 68;
-    const z = -12;
+    const [x, z, yaw] = site.venus;
     const y = getTerrainHeight(x, z);
     g.position.set(x, y - 0.2, z);
-    g.rotation.y = -0.18;
+    g.rotation.y = yaw;
+    g.scale.set(1.36, 1, 1.19);
 
     const terrace = new THREE.Mesh(new THREE.BoxGeometry(26, 2.4, 16), mats.now.travertineDark);
     terrace.position.y = 1.2;
@@ -307,11 +304,10 @@ export function createLandmarks(mats) {
   // =========================================================================
   {
     const g = new THREE.Group();
-    const x = 34;
-    const z = -26;
+    const [x, z, yaw] = site.maxentius;
     const y = getTerrainHeight(x, z);
     g.position.set(x, y - 0.25, z);
-    g.rotation.y = -0.22;
+    g.rotation.y = yaw;
 
     // Platform
     const base = new THREE.Mesh(new THREE.BoxGeometry(26, 1.4, 18), mats.now.concreteCore);

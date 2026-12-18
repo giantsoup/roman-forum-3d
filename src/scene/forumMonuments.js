@@ -1,3 +1,4 @@
+import { site } from '../data/site.js';
 import * as THREE from 'three';
 import { arcade, block, inscription } from './architecture.js';
 import { getTerrainHeight } from './terrain.js';
@@ -13,7 +14,7 @@ function place(parent, object, x, y, z, yaw = 0) {
   return object;
 }
 
-function site(x, z, yaw, offset = -0.1) {
+function foundation([x, z, yaw], offset = -0.1) {
   const g = new THREE.Group();
   g.position.set(x, getTerrainHeight(x, z) + offset, z);
   g.rotation.y = yaw;
@@ -169,7 +170,7 @@ export function buildForum({
 
   // 8 · Antoninus and Faustina. Leave the top of the pronaos open today.
   {
-    const g = site(-2, -24, -0.18);
+    const g = foundation(site.faustina);
     const church = addRuinOnly(g);
     const anc = addAncient(g);
     block(g, n.travertineDark, 0, 1.12, 0, 10.48, 2.92, 14.5);
@@ -232,7 +233,7 @@ export function buildForum({
   // 9 · Vesta and the Atrium Vestae
   {
     const g = new THREE.Group();
-    const v = site(-4, 4, 0);
+    const v = foundation(site.vesta);
     const anc = addAncient(v);
     const ruins = addRuinOnly(v);
     const span = Math.PI / 10;
@@ -271,7 +272,7 @@ export function buildForum({
       block(rib, a.roof, 0, 8.3, 2.54, 0.091, 0.11, 4.47).rotation.x = 0.521;
     }
 
-    const house = site(13.29, 10, -0.15, 1.28);
+    const house = foundation(site.vestals, 1.28);
     const gallery = addAncient(house);
     const remains = addRuinOnly(house);
     block(house, n.travertineDark, 0, -1.33, 0, 24, 3.36, 11.5);
@@ -335,7 +336,7 @@ export function buildForum({
 
   // 10 · Divus Iulius. The altar sits inside a semicircular cut in the platform.
   {
-    const g = site(-16, -8, -quarterTurn);
+    const g = foundation(site.caesar);
     const ruins = addRuinOnly(g);
     const anc = addAncient(g);
     const plan = new THREE.Shape();
@@ -400,7 +401,7 @@ export function buildForum({
 
   // 11 · Castor and Pollux. Three bays of the eastern order survive.
   {
-    const g = site(-16, 8, -0.18);
+    const g = foundation(site.castor);
     const ruins = addRuinOnly(g);
     const anc = addAncient(g);
     block(g, n.concreteCore, 0, 0.71, 0, 10.3, 2.18, 15.14);
@@ -592,9 +593,9 @@ export function buildForum({
   // 12 · Basilica Julia and Phocas
   {
     const g = new THREE.Group();
-    const bas = site(-40, 5, -0.18);
-    basilica(bas, 28, 9.4, 8, 1, true);
-    const ph = site(-44, -9, -0.18);
+    const bas = foundation(site.julia);
+    basilica(bas, 28, 11.4, 8, 1, true);
+    const ph = foundation(site.phocas);
     for (let i = 0; i < 6; i++) {
       const w = 4.22 - i * 0.49;
       block(ph, n.travertine, 0, i * 0.29 + 0.095, 0, w, 0.39, w);
@@ -610,14 +611,14 @@ export function buildForum({
 
   // Basilica Aemilia
   {
-    const g = site(-22, -23, -0.18);
-    basilica(g, 21, 7.64, 6, 0.8, false);
+    const g = foundation(site.aemilia);
+    basilica(g, 23, 10.2, 6, 0.8, false);
     registerLandmark(g, null);
   }
 
   // 13 · Curia Julia
   {
-    const g = site(-42, -30, -0.22);
+    const g = foundation(site.curia);
     const anc = addAncient(g);
     const ruins = addRuinOnly(g);
     block(g, n.brick, 0, 5.08, 0, 9.6, 11.04, 13.5);
@@ -666,7 +667,7 @@ export function buildForum({
   // 14 · Septimius Severus and the Rostra
   {
     const g = new THREE.Group();
-    const arch = site(-56, -22, quarterTurn - 0.25);
+    const arch = foundation(site.severus);
     place(
       arch,
       makeTriumphalArch({
@@ -708,7 +709,7 @@ export function buildForum({
     }
     place(addAncient(arch), makeQuadriga(a.gold), 0, 11.02, 0).scale.setScalar(1.25);
 
-    const rostra = site(-55, -12, -0.22);
+    const rostra = foundation(site.rostra);
     const anc = addAncient(rostra);
     const ruins = addRuinOnly(rostra);
     block(rostra, n.brick, 0, 0.77, 0, 3.4, 2.13, 9.6);
@@ -743,7 +744,7 @@ export function buildForum({
   // 15 · Saturn. The return beams leave sky visible behind the inscription.
   {
     const g = new THREE.Group();
-    const saturn = site(-67.16, -10, quarterTurn - 0.32);
+    const saturn = foundation(site.saturn);
     const ruins = addRuinOnly(saturn);
     const anc = addAncient(saturn);
     block(saturn, n.travertineDark, 0, 1.05, -1, 10.2, 3.04, 13.5);
@@ -789,7 +790,7 @@ export function buildForum({
     block(anc, a.marble, 0, 12.12, 2.99, 7.01, 0.24, 2.09);
     templeRoof(anc, 10.84, 2.67, 12.24, 5.95, -7.96);
 
-    const tab = site(-86, -20, quarterTurn - 0.25, -1.5);
+    const tab = foundation(site.tabularium, -1.5);
     const palace = addRuinOnly(tab);
     const gallery = addAncient(tab);
     block(tab, n.travertineDark, 0, -0.75, 0, 32, 16.5, 8);

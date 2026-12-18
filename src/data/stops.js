@@ -3,8 +3,8 @@ import { sacra } from './sacra.js';
 import { forum } from './forum.js';
 
 export const OVERVIEW_VIEW = {
-  cam: [16, 124, 158],
-  target: [10, 6, 18]
+  cam: [0, 152, 183],
+  target: [25, 6, 26]
 };
 
 export const STOPS = [...palatine, ...sacra, ...forum];
