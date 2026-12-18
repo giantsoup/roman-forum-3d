@@ -427,6 +427,7 @@ export function basilicaVaults(group, mats) {
 // Draw letters into a tiny local texture so the inscriptions remain legible
 // when zoomed in, without loading fonts or extruding individual glyphs.
 export function inscription(parent, lines, width, height, y, z) {
+  if (typeof document === 'undefined') return; // Geometry-only checks have no canvas.
   const canvas = document.createElement('canvas');
   canvas.width = 768;
   canvas.height = Math.max(72, Math.round((768 * height) / width));

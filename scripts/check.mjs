@@ -3,6 +3,9 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import * as THREE from 'three';
+import { createLandmarks } from '../src/scene/landmarks.js';
+import { batchLandmarks } from '../src/scene/batch.js';
+import { createMaterials } from '../src/scene/materials.js';
 import { createPinVisibility } from '../src/scene/pinVisibility.js';
 import { createRoutePath } from '../src/scene/routePath.js';
 import { STOPS } from '../src/data/stops.js';
@@ -59,6 +62,32 @@ assert.equal(pickAt(3.8).mesh, trees);
 assert(Math.abs(pickAt(3.8).point.z - 0.5) < 0.001);
 wall.material.depthWrite = false;
 assert.equal(pickAt(0), null);
+
+// Verify the default shot against the actual model. One ray can pass straight
+// through an arch, so sample a patch around the orbit center in each era.
+const materials = createMaterials();
+const model = createLandmarks(materials);
+batchLandmarks(model);
+const landmarks = createPinVisibility([model.root]);
+const camera = new THREE.PerspectiveCamera(46, 1);
+const ray = new THREE.Raycaster();
+for (const era of [0, 1]) {
+  materials.updateEraMaterials(era, model.ancientGroups, model.ruinOnlyGroups);
+  for (const stop of STOPS) {
+    camera.position.set(...stop.cam);
+    camera.lookAt(...stop.target);
+    camera.updateMatrixWorld();
+    let hits = 0;
+    for (let x = -2; x <= 2; x++) {
+      for (let y = -2; y <= 2; y++) {
+        ray.setFromCamera({ x: x * 0.1, y: y * 0.1 }, camera);
+        const id = landmarks.pick(ray.ray, camera.far)?.mesh.userData.stopId;
+        if (id === stop.id) hits++;
+      }
+    }
+    assert(hits > 12, `Stop ${stop.id} camera misses ${stop.en.title} in ${era ? 'Ancient' : 'Now'}`);
+  }
+}
 
 const html = readFileSync('dist/index.html');
 const sw = readFileSync('dist/sw.js', 'utf8');
@@ -123,5 +152,5 @@ for (const [i, stop] of STOPS.entries()) {
   assert(stop.sources.length && stop.sources.every((url) => new URL(url).protocol === 'https:'));
 }
 console.log(
-  'Checked early loading screen, orbit picking, pin occlusion, both languages, stop order, 30 camera views, all 32 recordings, embedded maps, ZIP contents, iPhone launch links, app manifests and offline checksum.'
+  'Checked early loading screen, orbit picking, pin occlusion, both languages, stop order, all 15 camera targets against both eras, all 32 recordings, embedded maps, ZIP contents, iPhone launch links, app manifests and offline checksum.'
 );

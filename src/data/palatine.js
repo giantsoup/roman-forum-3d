@@ -4,9 +4,8 @@ export const palatine = [
     key: 'san-gregorio',
     zone: 'palatine',
     walkMin: 0,
-    pos: [74, 4.5, 36],
     cam: [83, 15, 48],
-    target: [91, 6, 21],
+    target: [90, 6.8, 22],
     sources: [
       'https://colosseo.it/en/how-to-get-here/',
       'https://colosseo.it/en/area/arch-of-constantine-and-meta-sudans/'
@@ -37,9 +36,8 @@ export const palatine = [
     key: 'aqueduct-stadium',
     zone: 'palatine',
     walkMin: 20,
-    pos: [40, 14.5, 66],
     cam: [53, 49, 96],
-    target: [41, 16, 66],
+    target: [38, 16, 66],
     sources: [
       'https://colosseo.it/en/marvels/palatine-stadium/',
       'https://penelope.uchicago.edu/Thayer/E/Gazetteer/Places/Europe/Italy/Lazio/Roma/Rome/_Texts/PLATOP%2A/Aqua_Claudia.html',
@@ -71,7 +69,6 @@ export const palatine = [
     key: 'domus-augustana',
     zone: 'palatine',
     walkMin: 40,
-    pos: [18, 15.2, 72],
     cam: [22, 41, 97],
     target: [18, 16, 72],
     sources: [
@@ -105,7 +102,6 @@ export const palatine = [
     key: 'domus-flavia',
     zone: 'palatine',
     walkMin: 55,
-    pos: [6, 15.5, 48],
     cam: [-8, 38, 65],
     target: [6, 15, 48],
     sources: [
@@ -138,9 +134,8 @@ export const palatine = [
     key: 'farnese-belvedere',
     zone: 'palatine',
     walkMin: 75,
-    pos: [-12, 16.0, 34],
-    cam: [-21, 30, 21],
-    target: [-49, 6, -14],
+    cam: [-5, 38, 13],
+    target: [-14.6, 17.4, 29],
     sources: [
       'https://colosseo.it/en/marvels/horti-farnesiani/',
       'https://colosseo.it/en/itineraries/palatium-living-on-the-palatine-from-the-foundation-of-rome-to-the-modern-age/',

@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 
 // All maps are imported as data URIs, including in the standalone file.
-const images = import.meta.glob('../textures/*.webp', { eager: true, query: '?inline', import: 'default' });
 export const maps = {};
 
 export async function loadTextures(progress) {
+  const images = import.meta.glob('../textures/*.webp', { eager: true, query: '?inline', import: 'default' });
   const loader = new THREE.TextureLoader();
   const files = Object.entries(images);
   const pending = new Set(files.map(([path]) => path.split('/').pop()));
@@ -37,7 +37,7 @@ export function surface(name, strength = 0.5, x = 1, y = x) {
     return result;
   }
   return {
-    map: repeated(map),
+    map: repeated(map) ?? null,
     ...(normalMap
       ? { normalMap: repeated(normalMap), normalScale: new THREE.Vector2(strength, strength) }
       : {})

@@ -216,7 +216,6 @@ function adjustCamForViewport(camArr, targetArr) {
     const size = Math.max(1, 0.455 / aspect, 720 / innerHeight);
     return [10 + 166 * size, 6 + 222 * size, 18 + 30 * size];
   }
-  if (!state.alternate && camArr === STOPS[4].cam) return [-22, 35, 25];
   const pull = Math.max(1.05, (state.alternate ? 0.54 : 0.64) / aspect);
   return [
     targetArr[0] + (camArr[0] - targetArr[0]) * pull,
@@ -316,7 +315,8 @@ const pinRecords = STOPS.map((stop) => {
   });
   pinsLayer.appendChild(el);
 
-  const [x, , z] = stop.pos;
+  // The numbered pin sits directly above the point we orbit when it is tapped.
+  const [x, , z] = stop.target;
   const worldPos = new THREE.Vector3(x, getTerrainHeight(x, z) + 8.5, z);
   return { stop, el, worldPos, baseHeight: worldPos.y };
 });

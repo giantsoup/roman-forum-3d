@@ -4,9 +4,8 @@ export const forum = [
     key: 'castor-pollux',
     zone: 'forum',
     walkMin: 180,
-    pos: [-16, 0.8, 8],
-    cam: [-7, 21, -9],
-    target: [-14.2, 7, 8],
+    cam: [6, 19, 13.5],
+    target: [-12, 7.4, 8.7],
     sources: [
       'https://colosseo.it/sito/wp-content/uploads/2024/03/QuaderniDidattica_Tempio-dei-Castori.pdf',
       'https://penelope.uchicago.edu/Thayer/E/Gazetteer/Places/Europe/Italy/Lazio/Roma/Rome/_Texts/PLATOP%2A/Aedes_Castoris.html'
@@ -37,9 +36,8 @@ export const forum = [
     key: 'basilica-julia',
     zone: 'forum',
     walkMin: 190,
-    pos: [-40, 0.5, 2],
     cam: [-23, 27, -29],
-    target: [-41, 4, 2],
+    target: [-41, 2.5, 2],
     sources: [
       'https://colosseo.it/sito/wp-content/uploads/2019/06/Basilica-Giulia-Larchitettura.pdf',
       'https://penelope.uchicago.edu/encyclopaedia_romana/romanforum/phocas.html'
@@ -70,7 +68,6 @@ export const forum = [
     key: 'curia-julia',
     zone: 'forum',
     walkMin: 203,
-    pos: [-42, 0.8, -30],
     cam: [-34, 12, -8],
     target: [-42, 7, -30],
     sources: [
@@ -103,7 +100,6 @@ export const forum = [
     key: 'severus-rostra',
     zone: 'forum',
     walkMin: 215,
-    pos: [-56, 0.8, -20],
     cam: [-38, 11, -10],
     target: [-56, 6, -22],
     sources: [
@@ -136,7 +132,6 @@ export const forum = [
     key: 'saturn-tabularium',
     zone: 'forum',
     walkMin: 226,
-    pos: [-68, 2.0, -10],
     cam: [-45, 14, -6],
     target: [-67, 8, -11],
     sources: [
