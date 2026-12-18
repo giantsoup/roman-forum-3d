@@ -1,194 +1,78 @@
 import * as THREE from 'three';
-
-function makeCanvasTexture(width, height, drawFn, repeatX = 1, repeatY = 1) {
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext('2d');
-  drawFn(ctx, width, height);
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(repeatX, repeatY);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  return tex;
-}
-
-function createTravertineTexture() {
-  return makeCanvasTexture(256, 256, (ctx, w, h) => {
-    ctx.fillStyle = '#DFCFAE';
-    ctx.fillRect(0, 0, w, h);
-    // Horizontal ashlar courses
-    const rows = 8;
-    const rh = h / rows;
-    for (let r = 0; r < rows; r++) {
-      const y = r * rh;
-      const offset = (r % 2) * 32;
-      for (let x = -32; x < w; x += 64) {
-        const shade = (Math.sin(r * 7.1 + x * 0.13) * 0.5 + 0.5) * 14 - 7;
-        ctx.fillStyle = `rgb(${222 + shade}, ${205 + shade}, ${174 + shade})`;
-        ctx.fillRect(x + offset + 1, y + 1, 62, rh - 2);
-      }
-      ctx.fillStyle = 'rgba(130, 108, 82, 0.28)';
-      ctx.fillRect(0, y, w, 1.5);
-    }
-    // Subtle pores
-    for (let i = 0; i < 240; i++) {
-      ctx.fillStyle = i % 2 === 0 ? 'rgba(110,90,65,0.12)' : 'rgba(255,248,235,0.14)';
-      ctx.fillRect((i * 53) % w, (i * 97) % h, 5, 1.5);
-    }
-  }, 2, 2);
-}
-
-function createBrickTexture() {
-  return makeCanvasTexture(256, 256, (ctx, w, h) => {
-    ctx.fillStyle = '#A86246';
-    ctx.fillRect(0, 0, w, h);
-    const rows = 16;
-    const rh = h / rows;
-    for (let r = 0; r < rows; r++) {
-      const y = r * rh;
-      const offset = (r % 2) * 24;
-      for (let x = -24; x < w; x += 48) {
-        const v = ((r * 17 + x * 3) % 23) - 11;
-        ctx.fillStyle = `rgb(${178 + v}, ${103 + v * 0.6}, ${74 + v * 0.5})`;
-        ctx.fillRect(x + offset + 1, y + 1, 46, rh - 2.2);
-      }
-      ctx.fillStyle = 'rgba(218, 200, 176, 0.35)';
-      ctx.fillRect(0, y, w, 1.8);
-    }
-  }, 3, 3);
-}
-
-function createMarbleTexture(tint = '#F4EFE4', vein = 'rgba(165, 155, 138, 0.22)') {
-  return makeCanvasTexture(256, 256, (ctx, w, h) => {
-    ctx.fillStyle = tint;
-    ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = vein;
-    ctx.lineWidth = 2;
-    for (let i = 0; i < 12; i++) {
-      ctx.beginPath();
-      let y = (i * 29) % h;
-      ctx.moveTo(0, y);
-      for (let x = 0; x <= w; x += 32) {
-        y += Math.sin(x * 0.04 + i * 1.7) * 8;
-        ctx.lineTo(x, y);
-      }
-      ctx.stroke();
-    }
-  }, 2, 2);
-}
-
-function createRoofTileTexture() {
-  return makeCanvasTexture(256, 256, (ctx, w, h) => {
-    ctx.fillStyle = '#C45A38';
-    ctx.fillRect(0, 0, w, h);
-    for (let x = 0; x < w; x += 16) {
-      ctx.fillStyle = 'rgba(255, 195, 150, 0.18)';
-      ctx.fillRect(x + 2, 0, 5, h);
-      ctx.fillStyle = 'rgba(85, 28, 15, 0.24)';
-      ctx.fillRect(x + 12, 0, 3, h);
-    }
-    for (let y = 0; y < h; y += 24) {
-      ctx.fillStyle = 'rgba(70, 22, 12, 0.2)';
-      ctx.fillRect(0, y, w, 2);
-    }
-  }, 3, 3);
-}
-
-function createBasaltRoadTexture() {
-  return makeCanvasTexture(256, 256, (ctx, w, h) => {
-    ctx.fillStyle = '#8F877B';
-    ctx.fillRect(0, 0, w, h);
-    for (let y = 0; y < h; y += 26) {
-      for (let x = 0; x < w; x += 30) {
-        const jx = ((x * 13 + y * 7) % 7) - 3;
-        const jy = ((x * 5 + y * 11) % 7) - 3;
-        const v = ((x + y * 3) % 24) - 12;
-        ctx.fillStyle = `rgb(${128 + v}, ${123 + v}, ${116 + v})`;
-        ctx.beginPath();
-        ctx.roundRect(x + jx + 2, y + jy + 2, 24, 20, 5);
-        ctx.fill();
-      }
-    }
-  }, 1, 3);
-}
+import { surface } from './textures.js';
 
 export function createMaterials() {
-  const travTex = createTravertineTexture();
-  const brickTex = createBrickTexture();
-  const marbleTex = createMarbleTexture('#F5F0E6', 'rgba(165, 155, 140, 0.22)');
-  const cipollinoTex = createMarbleTexture('#CED6C6', 'rgba(78, 108, 84, 0.32)');
-  const roofTex = createRoofTileTexture();
-  const basaltTex = createBasaltRoadTexture();
-
   // Persistent "Now" materials (today's ruins)
   const now = {
     travertine: new THREE.MeshStandardMaterial({
-      map: travTex,
-      color: 0xe6d7b9,
+      ...surface('stone', 0.48),
+      color: 0xfff7ee,
       roughness: 0.85,
       metalness: 0.02
     }),
     travertineDark: new THREE.MeshStandardMaterial({
-      map: travTex,
-      color: 0xc2b192,
+      ...surface('stone', 0.48),
+      color: 0xddc5a8,
       roughness: 0.9,
       metalness: 0.02
     }),
     brick: new THREE.MeshStandardMaterial({
-      map: brickTex,
-      color: 0xf4d8c8,
+      ...surface('brick', 0.75),
+      color: 0xffdeca,
       roughness: 0.9,
       metalness: 0.02
     }),
     brickDark: new THREE.MeshStandardMaterial({
-      map: brickTex,
-      color: 0xd9b39d,
+      ...surface('brick', 0.75),
+      color: 0xcdb39c,
       roughness: 0.92,
       metalness: 0.02
     }),
     marble: new THREE.MeshStandardMaterial({
-      map: marbleTex,
+      ...surface('marble'),
       color: 0xf4efe4,
       roughness: 0.55,
       metalness: 0.04
     }),
     cipollino: new THREE.MeshStandardMaterial({
-      map: cipollinoTex,
-      color: 0xd0d9c8,
+      ...surface('marble'),
+      color: 0x9ead93,
       roughness: 0.58,
       metalness: 0.05
     }),
     graniteGrey: new THREE.MeshStandardMaterial({
-      color: 0x9a9894,
+      ...surface('marble'),
+      color: 0xaaa9ae,
       roughness: 0.72,
       metalness: 0.06
     }),
     granitePink: new THREE.MeshStandardMaterial({
-      color: 0xb99d91,
+      ...surface('marble'),
+      color: 0xe4b6ab,
       roughness: 0.72,
       metalness: 0.06
     }),
     concreteCore: new THREE.MeshStandardMaterial({
-      color: 0xb59c7c,
+      ...surface('rock'),
+      color: 0xf9e2c9,
       roughness: 0.96,
       metalness: 0.0
     }),
     water: new THREE.MeshStandardMaterial({
-      color: 0x388d96,
+      ...surface('marble'),
+      color: 0x4da6ac,
       roughness: 0.18,
       metalness: 0.15
     }),
     bronze: new THREE.MeshStandardMaterial({
-      color: 0x5c4a32,
+      color: 0x687762,
+      emissive: 0x151610,
       roughness: 0.42,
-      metalness: 0.65
+      metalness: 0.36
     }),
     basaltRoad: new THREE.MeshStandardMaterial({
-      map: basaltTex,
-      color: 0xc8bfb4,
+      ...surface('basalt', 0.63, 1, 3.15),
+      color: 0xebe7e1,
       roughness: 0.92
     }),
     flowerRed: new THREE.MeshStandardMaterial({
@@ -196,7 +80,8 @@ export function createMaterials() {
       roughness: 0.7
     }),
     gardenHedge: new THREE.MeshStandardMaterial({
-      color: 0x4a6b3d,
+      ...surface('field'),
+      color: 0x96bb84,
       roughness: 0.9
     })
   };
@@ -221,7 +106,7 @@ export function createMaterials() {
   // Ancient reconstruction materials (invisible in Now, luminous gold ghost in Blend, solid marble/terracotta in Ancient)
   const ancient = {
     marble: new THREE.MeshStandardMaterial({
-      map: marbleTex,
+      ...surface('marble'),
       color: 0xfbf7ee,
       roughness: 0.42,
       metalness: 0.05,
@@ -229,7 +114,7 @@ export function createMaterials() {
       opacity: 0
     }),
     travertine: new THREE.MeshStandardMaterial({
-      map: travTex,
+      ...surface('stone', 0.48),
       color: 0xf0e3ca,
       roughness: 0.55,
       metalness: 0.04,
@@ -237,8 +122,8 @@ export function createMaterials() {
       opacity: 0
     }),
     roof: new THREE.MeshStandardMaterial({
-      map: roofTex,
-      color: 0xffddbc,
+      ...surface('tile', 0.83),
+      color: 0xfff4e2,
       roughness: 0.72,
       metalness: 0.04,
       transparent: true,
@@ -294,14 +179,15 @@ export function createMaterials() {
     const ghostFactor = Math.sin(Math.min(1, eraValue) * Math.PI); // 0 at 0, 1 at 0.5, 0 at 1
     let opacity;
     if (eraValue <= 0.5) {
-      opacity = THREE.MathUtils.lerp(0.0, 0.22, eraValue / 0.5);
+      opacity = THREE.MathUtils.lerp(0.0, 0.29, eraValue / 0.5);
     } else {
-      opacity = THREE.MathUtils.lerp(0.22, 1.0, (eraValue - 0.5) / 0.5);
+      opacity = THREE.MathUtils.lerp(0.29, 1.0, (eraValue - 0.5) / 0.5);
     }
     const isSolid = eraValue >= 0.94;
 
     Object.entries(ancient).forEach(([key, mat]) => {
       const base = ancientBaseColors.get(mat);
+      if (mat.transparent === isSolid) mat.needsUpdate = true;
       mat.opacity = opacity;
       mat.transparent = !isSolid;
       mat.depthWrite = isSolid;
@@ -310,7 +196,6 @@ export function createMaterials() {
       if (mat.emissive) {
         mat.emissive.copy(zeroEmissive).lerp(ghostEmissive, ghostFactor * 0.36);
       }
-
     });
   }
 

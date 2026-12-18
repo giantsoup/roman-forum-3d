@@ -1,3 +1,8 @@
+import { secondaryView } from './data/views.js';
+import { saveOffline, showOffline } from './offline.js';
+import { texturesReady } from './scene/textures.js';
+import { createLighting } from './scene/light.js';
+import { createFinish } from './scene/finish.js';
 import { batchLandmarks } from './scene/batch.js';
 import './style.css';
 import * as THREE from 'three';
@@ -46,9 +51,14 @@ function saveVisited(set) {
 const state = {
   lang: detectInitialLang(),
   activeStopId: null, // null = Overview, 1..15 = active stop
-  eraMode: 'now',     // 'now' | 'blend' | 'ancient'
+  eraMode: 'now', // 'now' | 'blend' | 'ancient'
   eraTarget: 0.0,
   eraCurrent: 0.0,
+  eraFrom: 0,
+  eraStart: 0,
+  sunset: new URLSearchParams(location.search).get('light') === 'sunset',
+  clearView: false,
+  alternate: new URLSearchParams(location.search).get('angle') === '2',
   cardExpanded: false,
   drawerOpen: false,
   visited: loadVisited()
@@ -99,12 +109,27 @@ const btnDrawerLang = document.getElementById('btn-drawer-lang');
 // =========================================================================
 // THREE.JS SCENE SETUP (SUNLIT MEDITERRANEAN SKY & MOBILE PERFORMANCE)
 // =========================================================================
+const loading = document.getElementById('load-label');
+loading.textContent = state.lang === 'pl' ? 'Wczytywanie modelu 3D…' : 'Loading the 3D model…';
+function showError() {
+  loading.textContent =
+    state.lang === 'pl'
+      ? 'Nie udało się wczytać modelu. Otwórz stronę w przeglądarce z obsługą WebGL 2.'
+      : 'Couldn’t load the model. Open this page in a browser with WebGL 2.';
+  document.body.classList.add('failed');
+}
+canvas.addEventListener('webglcontextcreationerror', showError);
 const renderer = new THREE.WebGLRenderer({
   canvas,
-  antialias: true,
+  antialias: false,
   powerPreference: 'high-performance'
 });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.65));
+function setResolution() {
+  renderer.setPixelRatio(
+    Math.min(Math.max(1.2, devicePixelRatio), 2.25, Math.sqrt(2550000 / (innerWidth * innerHeight)))
+  );
+}
+setResolution();
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -114,41 +139,58 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.18;
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xcce0f0);
-scene.fog = new THREE.FogExp2(0xf3e6d3, 0.00195);
-
-// Warm Italian afternoon sky dome
-{
-  const skyGeo = new THREE.SphereGeometry(420, 20, 14);
-  const skyMat = new THREE.ShaderMaterial({
-    side: THREE.BackSide,
-    depthWrite: false,
-    uniforms: {
-      topColor: { value: new THREE.Color(0x2a83c1) },
-      horizonColor: { value: new THREE.Color(0xfff3df) }
-    },
-    vertexShader: `
-      varying vec3 vWorldPos;
-      void main() {
-        vec4 wp = modelMatrix * vec4(position, 1.0);
-        vWorldPos = wp.xyz;
-        gl_Position = projectionMatrix * viewMatrix * wp;
-      }
-    `,
-    fragmentShader: `
-      uniform vec3 topColor;
-      uniform vec3 horizonColor;
-      varying vec3 vWorldPos;
-      void main() {
-        float h = normalize(vWorldPos - cameraPosition).y;
-        float t = pow(max(h, 0.0), 0.33);
-        gl_FragColor = vec4(mix(horizonColor, topColor, t), 1.0);
-        #include <colorspace_fragment>
-      }
-    `
-  });
-  scene.add(new THREE.Mesh(skyGeo, skyMat));
+const lighting = createLighting(scene, renderer);
+const draw = createFinish(renderer);
+lighting.setLight(state.sunset ? 'sunset' : 'day');
+const angleButton = document.getElementById('btn-angle');
+const lightButton = document.getElementById('btn-light');
+const clearButton = document.getElementById('btn-clear');
+clearButton.addEventListener('click', () => {
+  state.clearView = !state.clearView;
+  document.body.classList.toggle('clear-view', state.clearView);
+  clearButton.setAttribute('aria-pressed', String(state.clearView));
+  frameView();
+  displayTools();
+});
+function activeView() {
+  if (state.alternate) return secondaryView(state.activeStopId);
+  return STOPS.find((s) => s.id === state.activeStopId) || OVERVIEW_VIEW;
 }
+function displayTools() {
+  const pl = state.lang === 'pl';
+  clearButton.title = state.clearView
+    ? pl
+      ? 'Pokaż przewodnik'
+      : 'Show guide'
+    : pl
+      ? 'Ukryj przewodnik'
+      : 'Hide guide';
+  clearButton.setAttribute('aria-label', clearButton.title);
+  const angle = state.alternate ? (pl ? 'Powrót' : 'Back') : pl ? 'Inny kadr' : 'Angle';
+  const light = state.sunset ? (pl ? 'Dzień' : 'Daylight') : pl ? 'Zachód' : 'Sunset';
+  for (const [button, caption] of [
+    [angleButton, angle],
+    [lightButton, light]
+  ]) {
+    button.querySelector('span').textContent = button.title = caption;
+    button.setAttribute('aria-label', caption);
+  }
+  lightButton.classList.toggle('dusk', state.sunset);
+  angleButton.classList.toggle('selected', state.alternate);
+}
+angleButton.addEventListener('click', () => {
+  state.alternate = !state.alternate;
+  setCardExpanded(false);
+  displayTools();
+  const view = activeView();
+  flyTo(view.cam, view.target, 780);
+});
+lightButton.addEventListener('click', () => {
+  state.sunset = !state.sunset;
+  lighting.setLight(state.sunset ? 'sunset' : 'day');
+  displayTools();
+  scheduleFrame();
+});
 
 function getResponsiveFov() {
   const aspect = window.innerWidth / Math.max(1, window.innerHeight);
@@ -160,10 +202,11 @@ function adjustCamForViewport(camArr, targetArr) {
   if (aspect >= 0.85) return camArr;
   // Pull back cleanly in portrait so full monuments & ancient roofs stay framed
   if (camArr === OVERVIEW_VIEW.cam) {
-    const size = Math.max(1, .455/aspect, 720/innerHeight);
-    return [10+166*size, 6+222*size, 18+30*size];
+    const size = Math.max(1, 0.455 / aspect, 720 / innerHeight);
+    return [10 + 166 * size, 6 + 222 * size, 18 + 30 * size];
   }
-  const pull = Math.max(1.05, 0.64 / aspect);
+  if (!state.alternate && camArr === STOPS[4].cam) return [-22, 35, 25];
+  const pull = Math.max(1.05, (state.alternate ? 0.54 : 0.64) / aspect);
   return [
     targetArr[0] + (camArr[0] - targetArr[0]) * pull,
     targetArr[1] + (camArr[1] - targetArr[1]) * (pull * 0.92),
@@ -174,7 +217,7 @@ function adjustCamForViewport(camArr, targetArr) {
 const camera = new THREE.PerspectiveCamera(
   getResponsiveFov(),
   window.innerWidth / window.innerHeight,
-  0.8,
+  0.23,
   900
 );
 camera.position.set(...adjustCamForViewport(OVERVIEW_VIEW.cam, OVERVIEW_VIEW.target));
@@ -184,35 +227,10 @@ controls.enableDamping = true;
 controls.dampingFactor = 0.08;
 controls.maxPolarAngle = Math.PI * 0.465;
 controls.minPolarAngle = 0.16;
-controls.minDistance = 12;
+controls.minDistance = 4.5;
 controls.maxDistance = 390;
 controls.target.set(...OVERVIEW_VIEW.target);
 controls.update();
-
-// Warm sunlit lighting rig
-const hemiLight = new THREE.HemisphereLight(0xfff9ef, 0xcebbaa, 1.16);
-scene.add(hemiLight);
-
-const sunLight = new THREE.DirectionalLight(0xffedd1, 2.08);
-sunLight.position.set(72, 98, 66);
-sunLight.castShadow = true;
-const shadowSize = innerWidth < 820 ? 1536 : 2048;
-sunLight.shadow.mapSize.set(shadowSize, shadowSize);
-sunLight.shadow.camera.near = 20;
-sunLight.shadow.camera.far = 320;
-const d = 118;
-sunLight.shadow.camera.left = -d;
-sunLight.shadow.camera.right = d;
-sunLight.shadow.camera.top = d;
-sunLight.shadow.camera.bottom = -d;
-sunLight.shadow.bias = -0.00018;
-sunLight.shadow.normalBias = 0.07;
-sunLight.shadow.radius = 1.4;
-scene.add(sunLight);
-
-const fillLight = new THREE.DirectionalLight(0xc2dcf2, 0.35);
-fillLight.position.set(-70, 50, -60);
-scene.add(fillLight);
 
 // Build World
 const mats = createMaterials();
@@ -295,7 +313,7 @@ const projVec = new THREE.Vector3();
 function updateProjectedPins() {
   const w = window.innerWidth;
   const h = window.innerHeight;
-  const topSafe = 95;
+  const topSafe = 121;
   const bottomSafe = w >= 820 ? h - 20 : h - 185;
 
   const used = [];
@@ -305,10 +323,17 @@ function updateProjectedPins() {
     const sx = (projVec.x * 0.5 + 0.5) * w;
     let sy = (-projVec.y * 0.5 + 0.5) * h;
     const anchor = sy;
-    for (let attempt=0; attempt<6 && used.some(([x,y])=>Math.hypot(x-sx,y-sy)<31); attempt++) {
-      sy = anchor + (attempt % 2 ? 1 : -1) * (1 + Math.floor(attempt/2)) * 32;
+    for (let attempt = 0; attempt < 6 && used.some(([x, y]) => Math.hypot(x - sx, y - sy) < 31); attempt++) {
+      sy = anchor + (attempt % 2 ? 1 : -1) * (1 + Math.floor(attempt / 2)) * 32;
     }
-    const visible = !state.activeStopId && inFront && sx > 18 && sx < w - 18 && sy > topSafe && sy < bottomSafe;
+    const visible =
+      !state.activeStopId &&
+      !state.alternate &&
+      inFront &&
+      sx > 18 &&
+      sx < w - 18 &&
+      sy > topSafe &&
+      sy < bottomSafe;
     rec.el.style.display = visible ? 'inline-flex' : 'none';
     if (visible) {
       used.push([sx, sy]);
@@ -323,7 +348,15 @@ function updateProjectedPins() {
     const inFront = projVec.z >= -1 && projVec.z <= 1;
     const sx = (projVec.x * 0.5 + 0.5) * w;
     const sy = (-projVec.y * 0.5 + 0.5) * h;
-    const visible = !state.activeStopId && !used.some(([x,y])=>Math.abs(x-sx)<78 && Math.abs(y-sy)<27) && inFront && sx > 54 && sx < w - 54 && sy > topSafe && sy < bottomSafe;
+    const visible =
+      !state.activeStopId &&
+      !state.alternate &&
+      !used.some(([x, y]) => Math.abs(x - sx) < 78 && Math.abs(y - sy) < 27) &&
+      inFront &&
+      sx > 54 &&
+      sx < w - 54 &&
+      sy > topSafe &&
+      sy < bottomSafe;
     tag.el.style.display = visible ? 'block' : 'none';
     if (visible) {
       tag.el.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -100%)`;
@@ -347,6 +380,7 @@ canvas.addEventListener('pointerdown', (e) => {
 });
 
 canvas.addEventListener('pointerup', (e) => {
+  if (state.clearView) return;
   const moved = Math.hypot(e.clientX - downX, e.clientY - downY);
   const elapsed = performance.now() - downTime;
   if (moved > 8 || elapsed > 360) return;
@@ -355,7 +389,10 @@ canvas.addEventListener('pointerup', (e) => {
   pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
   pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
   raycaster.setFromCamera(pointerNDC, camera);
-  const hits = raycaster.intersectObjects(landmarks.pickableMeshes.filter(m => m.parent.visible), false);
+  const hits = raycaster.intersectObjects(
+    landmarks.pickableMeshes.filter((m) => m.parent.visible),
+    false
+  );
   if (hits.length > 0) {
     const stopId = hits[0].object.userData.stopId;
     if (stopId) {
@@ -374,6 +411,8 @@ function t() {
 function setEra(mode) {
   scheduleFrame();
   state.eraMode = mode;
+  state.eraFrom = state.eraCurrent;
+  state.eraStart = performance.now();
   state.eraTarget = mode === 'now' ? 0.0 : mode === 'blend' ? 0.5 : 1.0;
 
   eraButtons.forEach((btn) => {
@@ -401,11 +440,13 @@ function setCardExpanded(expanded) {
 
 function setDrawerOpen(open) {
   state.drawerOpen = open;
+  routeDrawer.inert = !open;
   routeDrawer.classList.toggle('hidden', !open);
   drawerBackdrop.classList.toggle('hidden', !open);
 }
 
 function selectStop(stopId, shouldFly = true) {
+  state.alternate = false;
   state.activeStopId = stopId;
   document.getElementById('card-body').scrollTop = 0;
   scheduleFrame();
@@ -487,18 +528,24 @@ function renderDrawer() {
 
 function renderUI() {
   const txt = t();
+  displayTools();
+  document
+    .getElementById('progress')
+    .style.setProperty('--pct', (100 * state.activeStopId) / STOPS.length + '%');
+  showOffline(state.lang);
   document.title = txt.pageTitle;
   document.documentElement.lang = state.lang;
   const pl = state.lang === 'pl';
-  for (const [id,enText,plText] of [
-    ['btn-drawer','Open stops','Pokaż przystanki'],
-    ['btn-close-drawer','Close','Zamknij'],
-    ['era-switcher','Historical view','Widok historyczny'],
-    ['card-nav','Stop navigation','Wybór przystanku'],
-    ['route-drawer','Stops','Przystanki'],
-    ['btn-expand','Toggle story','Rozwiń lub zwiń opis'],
-    ['scene-canvas','Interactive 3D model','Interaktywny model 3D']
-  ]) document.getElementById(id).setAttribute('aria-label',pl ? plText : enText);
+  for (const [id, enText, plText] of [
+    ['btn-drawer', 'Open stops', 'Pokaż przystanki'],
+    ['btn-close-drawer', 'Close', 'Zamknij'],
+    ['era-switcher', 'Historical view', 'Widok historyczny'],
+    ['card-nav', 'Stop navigation', 'Wybór przystanku'],
+    ['route-drawer', 'Stops', 'Przystanki'],
+    ['btn-expand', 'Toggle story', 'Rozwiń lub zwiń opis'],
+    ['scene-canvas', 'Interactive 3D model', 'Interaktywny model 3D']
+  ])
+    document.getElementById(id).setAttribute('aria-label', pl ? plText : enText);
 
   // Top bar labels
   btnLang.textContent = txt.langButton;
@@ -559,8 +606,10 @@ function renderUI() {
     btnNext.disabled = stop.id >= STOPS.length;
   }
 
-  const sources = STOPS.find(s => s.id === state.activeStopId)?.sources ||
-    ['https://colosseo.it/en/opening-times-and-tickets/', 'https://colosseo.it/en/how-to-get-here/'];
+  const sources = STOPS.find((s) => s.id === state.activeStopId)?.sources || [
+    'https://colosseo.it/en/opening-times-and-tickets/',
+    'https://colosseo.it/en/how-to-get-here/'
+  ];
   const refs = document.getElementById('sources');
   refs.textContent = state.lang === 'pl' ? 'Źródła' : 'Sources';
   sources.forEach((url, index) => {
@@ -569,7 +618,7 @@ function renderUI() {
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
     link.textContent = state.activeStopId
-      ? (index + 1) + '. ' + new URL(url).hostname.replace(/^www\./, '')
+      ? index + 1 + '. ' + new URL(url).hostname.replace(/^www\./, '')
       : (state.lang === 'pl' ? ['Godziny otwarcia', 'Wejścia'] : ['Park hours', 'Entrances'])[index];
     refs.append(link);
   });
@@ -654,16 +703,18 @@ window.addEventListener('keydown', (e) => {
   if (e.key === 'ArrowRight') btnNext.click();
   else if (e.key === 'ArrowLeft') btnPrev.click();
   else if (e.key === 'Escape') {
-    if (state.drawerOpen) setDrawerOpen(false);
+    if (state.clearView) clearButton.click();
+    else if (state.drawerOpen) setDrawerOpen(false);
     else if (state.cardExpanded) setCardExpanded(false);
   }
 });
 
 window.addEventListener('resize', () => {
+  setResolution();
   camera.fov = getResponsiveFov();
   camera.aspect = window.innerWidth / window.innerHeight;
   frameView();
-  const view = STOPS.find(s => s.id === state.activeStopId) || OVERVIEW_VIEW;
+  const view = activeView();
   flyTo(view.cam, view.target, 300);
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
@@ -685,9 +736,17 @@ function updateCompass() {
   compassLabel.textContent = dirs[Math.round(norm / 45) % 8];
 }
 
-let pendingFrame = 0, lastShadowEra = false;
+let pendingFrame = 0,
+  lastShadowEra = false;
+let ready = false;
+texturesReady
+  .then(() => {
+    ready = true;
+    scheduleFrame();
+  })
+  .catch(showError);
 function scheduleFrame() {
-  if (!pendingFrame) pendingFrame = requestAnimationFrame(animate);
+  if (ready && !pendingFrame) pendingFrame = requestAnimationFrame(animate);
 }
 controls.addEventListener('change', scheduleFrame);
 canvas.addEventListener('webglcontextrestored', () => {
@@ -696,7 +755,14 @@ canvas.addEventListener('webglcontextrestored', () => {
 });
 window.addEventListener('pageshow', scheduleFrame);
 function frameView() {
-  camera.setViewOffset(innerWidth, innerHeight, 0, innerWidth < 820 ? innerHeight * .075 : 0, innerWidth, innerHeight);
+  camera.setViewOffset(
+    innerWidth,
+    innerHeight,
+    0,
+    innerWidth < 820 && !state.clearView ? innerHeight * 0.075 : 0,
+    innerWidth,
+    innerHeight
+  );
   scheduleFrame();
 }
 frameView();
@@ -712,16 +778,18 @@ frameView();
   }
   const stopParam = parseInt(params.get('stop') || '', 10);
   if (stopParam >= 1 && stopParam <= STOPS.length) {
-    const stop = STOPS.find((s) => s.id === stopParam);
     state.activeStopId = stopParam;
     state.visited.add(stopParam);
+  }
+  if (state.activeStopId || state.alternate) {
+    const stop = activeView();
     camera.position.set(...adjustCamForViewport(stop.cam, stop.target));
     controls.target.set(...stop.target);
-    controls.update();
   }
 }
 
 renderUI();
+saveOffline();
 
 function animate() {
   pendingFrame = 0;
@@ -732,23 +800,24 @@ function animate() {
     const ease = rawT < 0.5 ? 4 * rawT * rawT * rawT : 1 - Math.pow(-2 * rawT + 2, 3) / 2;
     camera.position.lerpVectors(camAnim.fromPos, camAnim.toPos, ease);
     controls.target.lerpVectors(camAnim.fromTarget, camAnim.toTarget, ease);
-    const lift = Math.min(24, camAnim.fromPos.distanceTo(camAnim.toPos) * .31);
+    const lift = Math.min(24, camAnim.fromPos.distanceTo(camAnim.toPos) * 0.31);
     camera.position.y += Math.sin(ease * Math.PI) * lift;
     if (rawT >= 1) camAnim.active = false;
   }
 
+  controls.maxPolarAngle = Math.PI * (state.alternate && state.activeStopId === 7 ? 0.64 : 0.465);
   const moved = controls.update();
 
   // Smoothly interpolate Then vs. Now transition
   if (state.eraTarget !== state.eraCurrent) {
-    state.eraCurrent += (state.eraTarget - state.eraCurrent) * 0.21;
-    if (Math.abs(state.eraTarget - state.eraCurrent) <= 0.003) {
-      state.eraCurrent = state.eraTarget;
-    }
+    const elapsed = performance.now() - state.eraStart;
+    const t = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : Math.min(1, elapsed / 430);
+    state.eraCurrent =
+      t === 1 ? state.eraTarget : THREE.MathUtils.lerp(state.eraFrom, state.eraTarget, t * t * (3 - 2 * t));
     mats.updateEraMaterials(state.eraCurrent, landmarks.ancientGroups, landmarks.ruinOnlyGroups);
   }
 
-  const shadowEra = state.eraCurrent > .94;
+  const shadowEra = state.eraCurrent >= 0.94;
   if (shadowEra !== lastShadowEra) {
     renderer.shadowMap.needsUpdate = true;
     lastShadowEra = shadowEra;
@@ -756,12 +825,14 @@ function animate() {
   for (const layer of landmarks.ancientGroups) {
     for (const mesh of layer.children) mesh.castShadow = shadowEra;
   }
-  routePath.group.visible = state.activeStopId == null;
-  if (moved || camAnim.active || state.eraCurrent !== state.eraTarget) scheduleFrame();
-
-  renderer.render(scene, camera);
+  routePath.group.visible = !state.clearView && !state.activeStopId && !state.alternate;
+  const moving = moved || camAnim.active || state.eraCurrent !== state.eraTarget;
+  if (moving) scheduleFrame();
+  lighting.frame(camera, controls.target, moving);
+  draw(scene, camera, moving);
   updateProjectedPins();
   updateCompass();
+  if (!document.body.classList.contains('ready')) document.body.classList.add('ready');
 }
 
 scheduleFrame();
