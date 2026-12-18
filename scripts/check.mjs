@@ -2,8 +2,23 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
+import { createRoutePath } from '../src/scene/routePath.js';
 import { STOPS } from '../src/data/stops.js';
 import { secondaryView } from '../src/data/views.js';
+
+// Use a curved test hill to catch routes interpolated only at the waypoints.
+const hill = (x, z) => Math.sin(x / 3) + Math.cos(z / 4);
+const route = createRoutePath(hill, 2).group;
+assert.equal(route.children.length, 2);
+for (const stroke of route.children) {
+  assert(stroke.material.depthTest, 'The route must be hidden behind solid scenery');
+  assert(!stroke.material.depthWrite);
+}
+const samples = route.children[0].geometry.getAttribute('instanceStart');
+for (let i = 0; i < samples.count; i++) {
+  const clearance = samples.getY(i) - hill(samples.getX(i), samples.getZ(i));
+  assert(clearance > 0 && clearance < 1, 'Route must stay just above the ground');
+}
 
 const html = readFileSync('dist/index.html');
 const sw = readFileSync('dist/sw.js', 'utf8');

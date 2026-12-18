@@ -244,7 +244,7 @@ const landmarks = createLandmarks(mats);
 batchLandmarks(landmarks);
 scene.add(landmarks.root);
 
-const routePath = createRoutePath();
+const routePath = createRoutePath(getTerrainHeight, window.devicePixelRatio);
 scene.add(routePath.group);
 
 mats.updateEraMaterials(0, landmarks.ancientGroups, landmarks.ruinOnlyGroups);
