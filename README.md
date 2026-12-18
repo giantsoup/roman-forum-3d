@@ -6,7 +6,9 @@ The 15 stops start near Via di San Gregorio, cross the Palatine and descend alon
 
 ## Using the model
 
-- Drag to orbit, pinch to zoom and use two fingers to pan. Select a numbered marker or open the route menu.
+- Select a numbered marker, a monument or a stop in the route menu. Swipe with one finger to circle it. Pinch to zoom while keeping the same center.
+- Tap the ground to focus there. Press and hold a detail for half a second, then lift your finger to orbit that exact point.
+- Tap **Unlock** or **Odblokuj** to pan with one finger without leaving the story. **Lock here** or **Zablokuj** resumes orbiting around the center of the view. The overview button returns to the full map.
 - Tap **Listen** or **Słuchaj** on the map or any stop to hear its description, story, details to look for and visitor tip. Pause and resume or drag the slider to replay a passage. Choose 1×, 1.25×, 1.5× or 2× while playing or paused. The player keeps the pitch steady and remembers your speed if storage is available. Changing stops or languages ends playback.
 - Switch between present ruins, a gold reconstruction overlay, and the reconstructed buildings. The sun switches lighting, the camera changes viewpoint and the four corners hide the guide. Tap the remaining button to restore it.
 - Try [Titus’s relief at sunset](https://giantsoup.github.io/roman-forum-3d/?stop=6&angle=2&light=sunset) or [the reconstructed palace court](https://giantsoup.github.io/roman-forum-3d/?stop=4&era=ancient).

@@ -54,10 +54,9 @@ function bakePart(node) {
   return part;
 }
 
-export function batchLandmarks({ root, ancientGroups, ruinOnlyGroups, pickableMeshes }) {
+export function batchLandmarks({ root, ancientGroups, ruinOnlyGroups }) {
   root.updateMatrixWorld(true);
   const layers = new Set([...ancientGroups, ...ruinOnlyGroups]);
-  pickableMeshes.length = 0;
   for (const landmark of [...root.children]) {
     const batches = new Map();
     function visit(node, layer) {
@@ -86,10 +85,7 @@ export function batchLandmarks({ root, ancientGroups, ruinOnlyGroups, pickableMe
       const mesh = new THREE.Mesh(mergeGeometries(parts), material);
       mesh.castShadow = mesh.receiveShadow = true;
       layer.add(mesh);
-      if (id) {
-        mesh.userData.stopId = id;
-        pickableMeshes.push(mesh);
-      }
+      if (id) mesh.userData.stopId = id;
     }
   }
 }

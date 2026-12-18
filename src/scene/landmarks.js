@@ -73,15 +73,9 @@ export function createLandmarks(mats) {
 
   const ancientGroups = [];
   const ruinOnlyGroups = [];
-  const pickableMeshes = [];
 
   function registerLandmark(group, stopId) {
-    if (stopId) {
-      tagStop(group, stopId);
-      group.traverse((obj) => {
-        if (obj.isMesh) pickableMeshes.push(obj);
-      });
-    }
+    tagStop(group, stopId);
     root.add(group);
   }
 
@@ -389,7 +383,6 @@ export function createLandmarks(mats) {
   return {
     root,
     ancientGroups,
-    ruinOnlyGroups,
-    pickableMeshes
+    ruinOnlyGroups
   };
 }

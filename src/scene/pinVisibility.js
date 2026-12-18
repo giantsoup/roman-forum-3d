@@ -34,15 +34,19 @@ export function createPinVisibility(roots) {
   const local = new Ray();
   const localEnd = new Vector3();
 
-  function blocked(start, end) {
+  // Visibility can stop at the first intersection. For a tap, keep the
+  // nearest solid surface, including terrain in front of a monument.
+  function trace(start, end, nearest) {
     ray.origin.copy(start);
     ray.direction.subVectors(end, start).normalize();
-    const lengthSq = start.distanceToSquared(end);
-    return sceneIndex.shapecast({
+    const length = start.distanceTo(end);
+    let closest = length;
+    let hit = null;
+    const found = sceneIndex.shapecast({
       intersectsBounds(box) {
         return (
           box.containsPoint(start) ||
-          (ray.intersectBox(box, point) !== null && start.distanceToSquared(point) < lengthSq)
+          (ray.intersectBox(box, point) !== null && start.distanceToSquared(point) < closest * closest)
         );
       },
       intersectsObject(mesh, instance) {
@@ -57,9 +61,26 @@ export function createPinVisibility(roots) {
         local.copy(ray).applyMatrix4(inverse);
         localEnd.copy(end).applyMatrix4(inverse);
         const far = local.origin.distanceTo(localEnd);
-        return trees.get(mesh.geometry).raycastFirst(local, mesh.material.side, 0, far) !== null;
+        const surface = trees.get(mesh.geometry).raycastFirst(local, mesh.material.side, 0, far);
+        if (!surface) return false;
+        if (!nearest) return true;
+        const distance = (length * surface.distance) / far;
+        if (distance < closest) {
+          closest = distance;
+          hit = { mesh, point: ray.at(distance, new Vector3()) };
+        }
+        return false;
       }
     });
+    return nearest ? hit : found;
+  }
+
+  function blocked(start, end) {
+    return trace(start, end, false);
+  }
+
+  function pick(viewRay, far) {
+    return trace(viewRay.origin, viewRay.at(far, new Vector3()), true);
   }
 
   // The batches use world coordinates. Lift anchors out of their own solid
@@ -76,5 +97,5 @@ export function createPinVisibility(roots) {
     return y;
   }
 
-  return { blocked, anchorHeight };
+  return { blocked, anchorHeight, pick };
 }

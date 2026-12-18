@@ -314,6 +314,30 @@ body {
   color: var(--ink-secondary);
 }
 
+#btn-focus {
+  cursor: pointer;
+  min-height: 38px;
+  font: 700 12px/1 var(--font-sans);
+  background: var(--bg-surface-solid);
+  color: var(--terracotta-dark);
+}
+#btn-focus[aria-pressed='true'] {
+  background: var(--terracotta-dark);
+  color: white;
+}
+#btn-focus[aria-pressed='true'] path:last-child,
+#btn-focus[aria-pressed='false'] path:first-of-type,
+.clear-view #btn-focus {
+  display: none;
+}
+@media (max-width: 630px), (max-height: 520px) {
+  #btn-focus {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+  }
+}
+
 .compass-pill {
   cursor: pointer;
   color: var(--ink-primary);
@@ -1315,7 +1339,10 @@ body {
   content: attr(data-time);
   flex: none;
   margin-left: auto;
-  font: 11px ui-monospace, Menlo, monospace;
+  font:
+    11px ui-monospace,
+    Menlo,
+    monospace;
 }
 #load-report {
   background: #30130fc4;

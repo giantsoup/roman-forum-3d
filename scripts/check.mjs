@@ -45,6 +45,21 @@ assert(!sightline(0), 'Ghost reconstructions should not block pins');
 wall.material.depthWrite = true;
 assert(sightline(0), 'Restoring the solid building should hide the pin again');
 
+// Tap targeting shares the occlusion index with the numbered map pins.
+const foreground = new THREE.Mesh(box);
+foreground.position.z = 3;
+const { pick } = createPinVisibility([era, trees, foreground]);
+const pickAt = (x) => pick(new THREE.Ray(new THREE.Vector3(x, 0, 5), new THREE.Vector3(0, 0, -1)), 50);
+assert.equal(pickAt(0).mesh, foreground);
+assert.equal(pickAt(0).point.z, 3.5);
+foreground.visible = false;
+assert.equal(pickAt(0).mesh, wall);
+assert.equal(pickAt(1.5), null);
+assert.equal(pickAt(3.8).mesh, trees);
+assert(Math.abs(pickAt(3.8).point.z - 0.5) < 0.001);
+wall.material.depthWrite = false;
+assert.equal(pickAt(0), null);
+
 const html = readFileSync('dist/index.html');
 const sw = readFileSync('dist/sw.js', 'utf8');
 assert.equal(STOPS.length, 15);
@@ -78,7 +93,8 @@ assert(!earlyPage.includes('data:audio/') && !earlyPage.includes('data:image/web
 for (const lang of ['en', 'pl']) {
   const tracks = JSON.parse(readFileSync('src/audio/' + lang + '/tracks.json', 'utf8'));
   for (const id of [0, ...STOPS.map((stop) => stop.id)]) {
-    if (lang === 'en') assert.equal(tracks[id].voice, 'kokoro-v1.0-af_heart', 'Unexpected voice at stop ' + id);
+    if (lang === 'en')
+      assert.equal(tracks[id].voice, 'kokoro-v1.0-af_heart', 'Unexpected voice at stop ' + id);
     const digest = createHash('sha256').update(scriptFor(id, lang).join('\n')).digest('hex');
     assert.equal(tracks[id].script, digest, `Regenerate the ${lang} narration for stop ${id}`);
     const clip = readFileSync(`src/audio/${lang}/${id}.mp3`);
@@ -107,5 +123,5 @@ for (const [i, stop] of STOPS.entries()) {
   assert(stop.sources.length && stop.sources.every((url) => new URL(url).protocol === 'https:'));
 }
 console.log(
-  'Checked early loading screen, pin occlusion, both languages, stop order, 30 camera views, all 32 recordings, embedded maps, ZIP contents, iPhone launch links, app manifests and offline checksum.'
+  'Checked early loading screen, orbit picking, pin occlusion, both languages, stop order, 30 camera views, all 32 recordings, embedded maps, ZIP contents, iPhone launch links, app manifests and offline checksum.'
 );

@@ -147,6 +147,7 @@ const scene = new THREE.Scene();
 const lighting = createLighting(scene, renderer);
 const draw = boot.lite ? (scene, camera) => renderer.render(scene, camera) : createFinish(renderer);
 lighting.setLight(state.sunset ? 'sunset' : 'day');
+const focusButton = document.getElementById('btn-focus');
 const angleButton = document.getElementById('btn-angle');
 const lightButton = document.getElementById('btn-light');
 const clearButton = document.getElementById('btn-clear');
@@ -162,6 +163,10 @@ function activeView() {
   return STOPS.find((s) => s.id === state.activeStopId) || OVERVIEW_VIEW;
 }
 function displayTools() {
+  const locked = !controls.enablePan;
+  focusButton.querySelector('span').textContent = locked ? t().unlock : t().lock;
+  focusButton.title = locked ? t().unlockHint : t().lockHint;
+  focusButton.setAttribute('aria-pressed', String(locked));
   const pl = state.lang === 'pl';
   clearButton.title = state.clearView
     ? pl
@@ -185,6 +190,7 @@ function displayTools() {
 }
 angleButton.addEventListener('click', () => {
   state.alternate = !state.alternate;
+  setLocked(!!state.activeStopId || state.alternate);
   setCardExpanded(false);
   displayTools();
   const view = activeView();
@@ -229,7 +235,8 @@ camera.position.set(...adjustCamForViewport(OVERVIEW_VIEW.cam, OVERVIEW_VIEW.tar
 
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true;
-controls.dampingFactor = 0.08;
+controls.dampingFactor = 0.14;
+controls.screenSpacePanning = false;
 controls.maxPolarAngle = Math.PI * 0.465;
 controls.minPolarAngle = 0.16;
 controls.minDistance = 4.5;
@@ -266,8 +273,11 @@ const camAnim = {
   toTarget: new THREE.Vector3()
 };
 
-function flyTo(camArr, targetArr, duration = 950) {
-  const adjustedCam = adjustCamForViewport(camArr, targetArr);
+let manualView = false;
+
+function flyTo(camArr, targetArr, duration = 950, framed = true) {
+  manualView = !framed;
+  const adjustedCam = framed ? adjustCamForViewport(camArr, targetArr) : camArr;
   camAnim.fromPos.copy(camera.position);
   camAnim.toPos.set(...adjustedCam);
   camAnim.fromTarget.copy(controls.target);
@@ -278,8 +288,14 @@ function flyTo(camArr, targetArr, duration = 950) {
   scheduleFrame();
 }
 
-// Cancel fly-through smoothly if user starts orbiting manually
+// An early swipe should orbit the destination, not the point halfway there.
 controls.addEventListener('start', () => {
+  if (camAnim.active && !controls.enablePan) {
+    controls.target.copy(camAnim.toTarget);
+    camera.position.copy(camAnim.toPos);
+    controls.update();
+  }
+  manualView = true;
   camAnim.active = false;
 });
 
@@ -332,7 +348,7 @@ for (let ring = 1; ring <= 10; ring++) {
 }
 
 const pinObstacles = [
-  ...document.querySelectorAll('#top-bar, #era-badge, .tools, #compass-pill, #story-card')
+  ...document.querySelectorAll('#top-bar, #era-badge, #btn-focus, .tools, #compass-pill, #story-card')
 ];
 
 // Layout can change after a language switch or a story card transition.
@@ -410,40 +426,90 @@ function updateProjectedPins() {
 }
 
 // =========================================================================
-// RAYCAST TAP-ON-MONUMENT SELECTION
+// ORBIT LOCK AND FREE MAP NAVIGATION
 // =========================================================================
+function setLocked(locked) {
+  // Flush any remaining inertia without moving the view when switching modes.
+  const eye = camera.position.clone();
+  const target = controls.target.clone();
+  controls.enableDamping = false;
+  controls.update();
+  camera.position.copy(eye);
+  controls.target.copy(target);
+  controls.enablePan = !locked;
+  controls.enableDamping = locked;
+  controls.zoomToCursor = !locked;
+  controls.touches.ONE = locked ? THREE.TOUCH.ROTATE : THREE.TOUCH.PAN;
+  controls.mouseButtons.LEFT = locked ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN;
+  controls.mouseButtons.RIGHT = THREE.MOUSE.ROTATE;
+  controls.update();
+  displayTools();
+  scheduleFrame();
+}
+
+function toggleFocus() {
+  camAnim.active = false;
+  manualView = true;
+  setLocked(controls.enablePan);
+}
+focusButton.addEventListener('click', toggleFocus);
+
 const raycaster = new THREE.Raycaster();
-const pointerNDC = new THREE.Vector2();
-let downX = 0;
-let downY = 0;
-let downTime = 0;
-
-canvas.addEventListener('pointerdown', (e) => {
-  downX = e.clientX;
-  downY = e.clientY;
-  downTime = performance.now();
-});
-
-canvas.addEventListener('pointerup', (e) => {
-  if (state.clearView) return;
-  const moved = Math.hypot(e.clientX - downX, e.clientY - downY);
-  const elapsed = performance.now() - downTime;
-  if (moved > 8 || elapsed > 360) return;
-
+function focusAt(x, y, detail) {
   const rect = canvas.getBoundingClientRect();
-  pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-  pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-  raycaster.setFromCamera(pointerNDC, camera);
-  const hits = raycaster.intersectObjects(
-    landmarks.pickableMeshes.filter((m) => m.parent.visible),
-    false
+  const pointer = new THREE.Vector2(
+    ((x - rect.left) / rect.width) * 2 - 1,
+    1 - ((y - rect.top) / rect.height) * 2
   );
-  if (hits.length > 0) {
-    const stopId = hits[0].object.userData.stopId;
-    if (stopId) {
-      selectStop(stopId, true);
+  raycaster.setFromCamera(pointer, camera);
+  const hit = pinVisibility.pick(raycaster.ray, camera.far);
+  if (!hit) return;
+  const stopId = hit.mesh.userData.stopId;
+  if (!detail && stopId) {
+    selectStop(stopId);
+    return;
+  }
+
+  // For an unnumbered building (e.g. the Colosseum), orbit its center.
+  // A stationary press always chooses the precise surface under the finger.
+  let target = hit.point;
+  let distance = Math.min(controls.getDistance(), 55);
+  if (!detail && !stopId) {
+    let group = hit.mesh;
+    while (group.parent && group.parent !== landmarks.root) group = group.parent;
+    if (group.parent === landmarks.root) {
+      const bounds = new THREE.Box3().setFromObject(group);
+      target = bounds.getCenter(new THREE.Vector3());
+      const extent = bounds.getSize(new THREE.Vector3()).length();
+      distance = extent * (innerWidth < innerHeight ? 1.65 : 1.05);
     }
   }
+  setLocked(true);
+  const eye = camera.position.clone().sub(controls.target).setLength(distance).add(target);
+  flyTo(eye.toArray(), target.toArray(), 500, false);
+}
+
+// A pinch, canceled touch or swipe that returns to its start is never a tap.
+let tap = null;
+canvas.addEventListener('pointerdown', (e) => {
+  tap =
+    e.isPrimary && e.button === 0
+      ? { id: e.pointerId, x: e.clientX, y: e.clientY, time: performance.now() }
+      : null;
+});
+canvas.addEventListener('pointermove', (e) => {
+  if (tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 8) tap = null;
+});
+canvas.addEventListener('pointercancel', () => {
+  tap = null;
+});
+canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+canvas.addEventListener('pointerup', (e) => {
+  const start = tap;
+  tap = null;
+  if (state.clearView || !start || e.pointerId !== start.id) return;
+  if (Math.hypot(e.clientX - start.x, e.clientY - start.y) > 8) return;
+  focusAt(start.x, start.y, performance.now() - start.time >= 450);
 });
 
 // =========================================================================
@@ -493,6 +559,7 @@ function setDrawerOpen(open) {
 function selectStop(stopId, shouldFly = true) {
   state.alternate = false;
   state.activeStopId = stopId;
+  setLocked(stopId != null);
   document.getElementById('card-body').scrollTop = 0;
   scheduleFrame();
   if (stopId != null) {
@@ -742,7 +809,7 @@ compassPill.addEventListener('click', () => {
   const offset = camera.position.clone().sub(controls.target);
   const horiz = Math.hypot(offset.x, offset.z);
   const newPos = [controls.target.x, camera.position.y, controls.target.z + Math.max(horiz, 16)];
-  flyTo(newPos, [controls.target.x, controls.target.y, controls.target.z], 650);
+  flyTo(newPos, controls.target.toArray(), 650, false);
 });
 
 // Keyboard shortcuts for desktop preview
@@ -753,6 +820,7 @@ window.addEventListener('keydown', (e) => {
     if (state.clearView) clearButton.click();
     else if (state.drawerOpen) setDrawerOpen(false);
     else if (state.cardExpanded) setCardExpanded(false);
+    else if (!controls.enablePan) toggleFocus();
   }
 });
 
@@ -761,8 +829,10 @@ window.addEventListener('resize', () => {
   camera.fov = getResponsiveFov();
   camera.aspect = window.innerWidth / window.innerHeight;
   frameView();
-  const view = activeView();
-  flyTo(view.cam, view.target, 300);
+  if (!manualView) {
+    const view = activeView();
+    flyTo(view.cam, view.target, 300);
+  }
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
@@ -830,6 +900,7 @@ frameView();
 }
 
 await boot.stage(4);
+setLocked(!!state.activeStopId || state.alternate);
 renderUI();
 saveOffline();
 if (
@@ -874,7 +945,7 @@ function animate() {
   for (const layer of landmarks.ancientGroups) {
     for (const mesh of layer.children) mesh.castShadow = shadowEra;
   }
-  routePath.group.visible = !state.clearView && !state.activeStopId && !state.alternate;
+  routePath.group.visible = !state.clearView && controls.enablePan && !state.alternate;
   const moving = moved || camAnim.active || state.eraCurrent !== state.eraTarget;
   if (moving) scheduleFrame();
   lighting.frame(camera, controls.target, moving);
