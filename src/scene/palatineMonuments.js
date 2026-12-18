@@ -166,8 +166,8 @@ export function buildPalatine({
     drum(base, n.brickDark, 0, -3.85, 11, 7, 7.5, 24);
     block(base, n.travertineDark, 0, -0.07, -1.5, 13.96, 0.14, 25);
     drum(base, n.travertineDark, 0, -0.08, 11, 6.97, 0.14, 24);
-    block(base, n.gardenHedge, 0, 0.03, -0.5, 8, 0.08, 23);
-    drum(base, n.gardenHedge, 0, 0.024, 11, 4, 0.07, 16);
+    block(base, n.lawn, 0, 0.03, -0.5, 8, 0.08, 23);
+    drum(base, n.lawn, 0, 0.024, 11, 4, 0.07, 16);
     // Low later oval and the scattered marble along the grass margins.
     const oval = place(field, new THREE.Group(), 0, 0, 8.3);
     oval.scale.z = 1.37;
@@ -311,7 +311,7 @@ export function buildPalatine({
     // The water now runs between four solid, scalloped islands. The
     // reconstruction retains the marble outlines and central ornament.
     const court = addRuinOnly(g);
-    block(court, n.gardenHedge, 0, 0.015, -0.5, 12.25, 0.03, 12.25);
+    block(court, n.lawn, 0, 0.015, -0.5, 12.25, 0.03, 12.25);
     const pelta = new THREE.Shape();
     pelta.moveTo(-2.18, 3.75);
     pelta.bezierCurveTo(-2.16, 0.88, 2.16, 0.88, 2.18, 3.75);
@@ -452,9 +452,9 @@ export function buildPalatine({
     block(g, n.travertineDark, 0, -0.09, -5.5, 18, 0.18, 29);
     // Shallow interrupted octagons around a grassy island. Leave passages
     // between adjacent rings at alternating corners.
-    block(ruins, n.gardenHedge, 0, 0.025, 0, 13.66, 0.05, 13.66);
+    block(ruins, n.lawn, 0, 0.025, 0, 13.66, 0.05, 13.66);
     drum(ruins, n.travertineDark, 0, 0.06, 0, 5.97, 0.06, 8);
-    drum(ruins, n.gardenHedge, 0, 0.095, 0, 3.03, 0.06, 8);
+    drum(ruins, n.lawn, 0, 0.095, 0, 3.03, 0.06, 8);
     for (let ring = 0; ring < 5; ring++) {
       curve(ruins, 0, 0, 5.88 - ring * 0.72, 0, 2 * PI, 8, (bay, w, i) => {
         const dir = (ring + i) % 2 ? -1 : 1;
@@ -507,7 +507,7 @@ export function buildPalatine({
     }
 
     // Grass fills the audience hall between the surviving tall wall piers.
-    block(ruins, n.gardenHedge, 0, 0.025, -13.19, 13.5, 0.06, 9.76);
+    block(ruins, n.lawn, 0, 0.025, -13.19, 13.5, 0.06, 9.76);
     for (const z of [-16.75, -11.1]) {
       const h = z < -14 ? 8.42 : 7.37;
       block(ruins, n.brickDark, -7.49, h / 2, z, 1.69, h, 1.53);
@@ -578,9 +578,9 @@ export function buildPalatine({
     const basin = place(ruins, new THREE.Group(), 7.57, 0, 11.49);
     basin.scale.x = 0.47;
     drum(basin, n.brickDark, 0, 0.19, 0, 2.55, 0.38, 24);
-    drum(basin, n.gardenHedge, 0, 0.4, 0, 2.34, 0.06, 24);
+    drum(basin, n.lawn, 0, 0.4, 0, 2.34, 0.06, 24);
     drum(basin, n.brick, 0, 0.77, 0, 1.68, 0.88, 24);
-    drum(basin, n.gardenHedge, 0, 1.22, 0, 1.53, 0.05, 24);
+    drum(basin, n.lawn, 0, 1.22, 0, 1.53, 0.05, 24);
     curve(basin, 0, 0, 1.67, 0, 2 * PI, 18, (bay) => {
       block(bay, n.brickDark, 0, 0.81, 0, 0.18, 0.89, 0.32);
     });
@@ -670,8 +670,7 @@ export function buildPalatine({
       block(pav, n.travertine, 0, 3.45, 0, 5.32, 0.17, 6.14);
       block(pav, plaster, 0, 3.61, 0, 5.19, 0.19, 6.03);
       block(pav, n.travertine, 0, 3.78, 0, 5.48, 0.19, 6.27);
-      const hip = drum(pav, mats.ruinOnly.modernShelter, 0, 4.16, 0, 3.75, 0.62, 4, 0.47);
-      hip.rotation.y = PI / 4;
+      const hip = drum(pav, mats.ruinOnly.aviaryRoof, 0, 4.16, 0, 3.75, 0.62, 4, 0.47);
       const vertices = hip.geometry.attributes.position;
       for (let i = 0; i < vertices.count; i++) {
         const x = vertices.getX(i),
@@ -680,7 +679,10 @@ export function buildPalatine({
         const delta = (Math.sign(z - x) * stretch) / Math.SQRT2;
         vertices.setXYZ(i, x - delta, vertices.getY(i), z + delta);
       }
+      // Separate the four slopes so adjacent faces can have different tile directions.
+      hip.geometry = hip.geometry.rotateY(PI / 4).toNonIndexed();
       hip.geometry.computeVertexNormals();
+      hip.geometry.userData.hipRoof = true;
       for (const z of [1.01, 6.3]) {
         const bed = place(garden, new THREE.Group(), s * 3.92, 0, z);
         block(bed, n.concreteCore, 0, 0.06, 0, 5.47, 0.12, 4.08);

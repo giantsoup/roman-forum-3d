@@ -5,26 +5,26 @@ export function createMaterials() {
   // Persistent "Now" materials (today's ruins)
   const now = {
     travertine: new THREE.MeshStandardMaterial({
-      ...surface('stone', 0.48),
+      ...surface('stone', 0.36),
       color: 0xfff7ee,
       roughness: 0.85,
       metalness: 0.02
     }),
     travertineDark: new THREE.MeshStandardMaterial({
-      ...surface('stone', 0.48),
+      ...surface('stone', 0.36),
       color: 0xddc5a8,
       roughness: 0.9,
       metalness: 0.02
     }),
     brick: new THREE.MeshStandardMaterial({
-      ...surface('brick', 0.75),
-      color: 0xffdeca,
+      ...surface('brick', 0.44),
+      color: 0xfff6eb,
       roughness: 0.9,
       metalness: 0.02
     }),
     brickDark: new THREE.MeshStandardMaterial({
-      ...surface('brick', 0.75),
-      color: 0xcdb39c,
+      ...surface('brick', 0.44),
+      color: 0xd3c0ac,
       roughness: 0.92,
       metalness: 0.02
     }),
@@ -54,7 +54,7 @@ export function createMaterials() {
     }),
     concreteCore: new THREE.MeshStandardMaterial({
       ...surface('rock'),
-      color: 0xf9e2c9,
+      color: 0xf5ece2,
       roughness: 0.96,
       metalness: 0.0
     }),
@@ -71,7 +71,7 @@ export function createMaterials() {
       metalness: 0.36
     }),
     basaltRoad: new THREE.MeshStandardMaterial({
-      ...surface('basalt', 0.63, 1, 3.15),
+      ...surface('basalt', 0.57, 1.55),
       color: 0xebe7e1,
       roughness: 0.92
     }),
@@ -79,9 +79,19 @@ export function createMaterials() {
       color: 0xd64545,
       roughness: 0.7
     }),
-    gardenHedge: new THREE.MeshStandardMaterial({
+    terracotta: new THREE.MeshStandardMaterial({
+      ...surface('tile', 0.4),
+      color: 0xc2d0da,
+      roughness: 0.92
+    }),
+    lawn: new THREE.MeshStandardMaterial({
       ...surface('field'),
-      color: 0x96bb84,
+      color: 0xf5eda7,
+      roughness: 1
+    }),
+    gardenHedge: new THREE.MeshStandardMaterial({
+      ...surface('canopy'),
+      color: 0x91a767,
       roughness: 0.9
     })
   };
@@ -89,8 +99,16 @@ export function createMaterials() {
   // Ruin-only materials (modern roof over Caesar, Baroque church facade, etc.)
   // Fade out smoothly when switching to full Ancient mode!
   const ruinOnly = {
+    // The aviaries have much paler, weathered tiles than the Curia.
+    aviaryRoof: new THREE.MeshStandardMaterial({
+      ...surface('tile', 0.27),
+      color: new THREE.Color(0.43, 0.98, 1.82),
+      roughness: 0.95,
+      transparent: true
+    }),
     baroquePlaster: new THREE.MeshStandardMaterial({
-      color: 0xe8d4b0,
+      ...surface('marble'),
+      color: 0xfff2db,
       roughness: 0.8,
       transparent: true,
       opacity: 1
@@ -114,7 +132,7 @@ export function createMaterials() {
       opacity: 0
     }),
     travertine: new THREE.MeshStandardMaterial({
-      ...surface('stone', 0.48),
+      ...surface('stone', 0.36),
       color: 0xf0e3ca,
       roughness: 0.55,
       metalness: 0.04,

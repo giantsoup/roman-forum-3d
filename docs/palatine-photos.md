@@ -20,5 +20,6 @@ These modern photographs were inspected for the Now view. They are external refe
 
 ## 5 · Farnese Gardens
 
+- The [park aerial photograph](https://archeologiavocidalpassato.com/wp-content/uploads/2021/07/roma_palatino_horti-farnesiani_veduta-aerea_particolare_foto-parco.jpg) and [front view](https://www.thehistoryblog.com/wp-content/uploads/2023/10/Aviary-Farnese-Gardens.jpg) show the weathered grey-brown tiles running down each slope of the two roofs.
 - [Twin aviaries and grotto, World Monuments Fund](https://wmf.imgix.net/images/a0_image_6.jpg) and [Oblique view of the aviaries, Rome Art Lover](https://www.romeartlover.it/Vasi197t.jpg) informed the shallow hipped roofs, pale cornices, three screened arches and outer blind panel on each front. The stairs and central grotto are shortened to fit the slope above the walking route.
 - [Rose beds and fountain, Tripadvisor](https://media-cdn.tripadvisor.com/media/photo-s/0d/e8/d4/69/orti.jpg) and [Clipped hedges and trees, Wikimapia](https://photos.wikimapia.org/p/00/09/02/85/91_full.jpg) guided the low pool, rounded tree crowns and flowers rising above the box hedges.

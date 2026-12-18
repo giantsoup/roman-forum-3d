@@ -112,17 +112,20 @@ export function createTerrain(mats) {
           '#include <map_fragment>',
           `
       vec2 uvGround=vMapUv*vec2(26.,20.);
-      vec3 field=texture2D(map,uvGround).rgb*vec3(.92,1.16,.82);
+      vec3 field=texture2D(map,uvGround).rgb*vec3(.91,1.03,.94);
       vec3 earth=texture2D(soilMap,uvGround*1.52).rgb;
       vec3 cliff=texture2D(cliffMap,uvGround*.68).rgb;
-      float breakup=(texture2D(map,uvGround*.35).g-.24)*.6;
+      float breakup=(texture2D(map,uvGround*.35).g-.26)*.70;
       // Combine cool, shaded grass, warm worn turf and small bare patches.
-      float wear=smoothstep(.16,.36,texture2D(map,uvGround*.22).g+breakup*.3);
-      field*=mix(vec3(.64,.80,.82),vec3(1.15,1.04,.9),wear);
+      float wear=smoothstep(.13,.40,texture2D(map,uvGround*.22).g+breakup*.23);
+      field*=mix(vec3(.47,.73,.72),vec3(1.27,1.04,.91),wear);
       diffuseColor.rgb=mix(mix(field,earth,clamp(vColor.r+breakup,0.,1.)),cliff,vColor.g)*vColor.b;
       vec4 plan=texture2D(streetMap,vMapUv);
-      float grain=texture2D(cliffMap,uvGround*4.).r;
-      diffuseColor.rgb=mix(diffuseColor.rgb,plan.rgb*(.83+.54*grain),plan.a);
+      float grain=texture2D(cliffMap,uvGround*2.8).r;
+      // The green islands on the street plan share the nearby turf.
+      float planted=smoothstep(.025,.08,plan.g-plan.r);
+      vec3 street=mix(plan.rgb*(.71+.77*grain),field,planted*.80);
+      diffuseColor.rgb=mix(diffuseColor.rgb,street,plan.a);
     `
         )
         .replace('#include <color_fragment>', '');
@@ -135,7 +138,7 @@ export function createTerrain(mats) {
   const piazzaGeo = new THREE.PlaneGeometry(30, 13);
   piazzaGeo.rotateX(-Math.PI / 2);
   const piazzaMat = new THREE.MeshStandardMaterial({
-    ...surface('paving', 0.48, 9, 3.4),
+    ...surface('paving', 0.38, 5.5, 2.4),
     color: 0xffeedb,
     roughness: 0.88
   });
@@ -267,6 +270,7 @@ export function createTerrain(mats) {
 function createRoadRibbon(points, width, material, lift = 0.22) {
   const curve = new THREE.CatmullRomCurve3(points);
   const steps = points.length * 10;
+  const repeats = curve.getLength() / width;
   const positions = [];
   const uvs = [];
   const indices = [];
@@ -285,7 +289,7 @@ function createRoadRibbon(points, width, material, lift = 0.22) {
     rightPt.y = getTerrainHeight(rightPt.x, rightPt.z) + lift;
 
     positions.push(leftPt.x, leftPt.y, leftPt.z, rightPt.x, rightPt.y, rightPt.z);
-    uvs.push(0, t * 42, 1, t * 42);
+    uvs.push(0, t * repeats, 1, t * repeats);
 
     if (i < steps) {
       const a = i * 2;
@@ -529,15 +533,19 @@ export function createMediterraneanTrees() {
     [11, 10]
   ];
 
-  const trunkMat = new THREE.MeshStandardMaterial({ map: maps.rock ?? null, color: 0x966a51, roughness: 1 });
+  const trunkMat = new THREE.MeshStandardMaterial({
+    ...surface('bark', 0, 1, 2),
+    color: 0xf3decc,
+    roughness: 1
+  });
   const pineCrownMat = new THREE.MeshStandardMaterial({
-    ...surface('field', 0, 1.6),
-    color: 0x95b77b,
+    ...surface('canopy', 0, 2, 0.83),
+    color: 0x97ac8e,
     roughness: 1
   });
   const cypressMat = new THREE.MeshStandardMaterial({
-    ...surface('field', 0, 1.5, 3),
-    color: 0x619479,
+    ...surface('canopy', 0, 1.1, 1.8),
+    color: 0x78967b,
     roughness: 1
   });
   const branches = [new THREE.CylinderGeometry(0.19, 0.34, 6.5, 8).translate(0, 1.82, 0)];
@@ -552,20 +560,22 @@ export function createMediterraneanTrees() {
     );
     const start = new THREE.Vector3(0, 3.55 + Math.cos(i * 83) * 0.62, 0);
     const delta = center.clone().sub(start);
-    const branch = new THREE.CylinderGeometry(0.045, 0.135, delta.length(), 5, 1, true);
+    const branch = new THREE.CylinderGeometry(0.045, 0.135, delta.length(), 4, 1, true);
     branch.applyQuaternion(
       new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), delta.normalize())
     );
     branch.translate(...center.clone().lerp(start, 0.5).toArray());
     branches.push(branch);
-    const lobe = new THREE.IcosahedronGeometry(1, 1);
+    // A textured crown needs only 42 triangles per lobe. Keep the
+    // smooth sphere normals through the small silhouette distortions.
+    const lobe = new THREE.SphereGeometry(1, 7, 4);
     const p = lobe.attributes.position;
     for (let j = 0; j < p.count; j++) {
       const x = p.getX(j),
         y = p.getY(j),
         z = p.getZ(j);
       const scale =
-        1 + 0.15 * Math.sin(15 * x + i) * Math.cos(z * 15 + 9 * y) + 0.07 * Math.sin(x * 16 + z * 7);
+        1 + 0.11 * Math.sin(15 * x + i) * Math.cos(z * 15 + 9 * y) + 0.06 * Math.sin(x * 16 + z * 7);
       p.setXYZ(j, x * scale, y * scale, z * scale);
     }
     lobes.push(
@@ -597,7 +607,7 @@ export function createMediterraneanTrees() {
     dummy.updateMatrix();
     pineTrunks.setMatrixAt(idx, dummy.matrix);
     pineCrowns.setMatrixAt(idx, dummy.matrix);
-    pineCrowns.setColorAt(idx, new THREE.Color([0xf2efbe, 0xced9cc, 0xe9ffc1, 0xc1e5e2][idx % 4]));
+    pineCrowns.setColorAt(idx, new THREE.Color([0xe2e6d1, 0xced9cc, 0xc8d9be, 0xc1d4df][idx % 4]));
   });
   treeGroup.add(pineTrunks, pineCrowns);
 

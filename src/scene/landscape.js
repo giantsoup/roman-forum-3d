@@ -1,3 +1,4 @@
+import { maps } from './textures.js';
 import { addNorthFrontage } from './northFrontage.js';
 import { addCityBlocks } from './cityBlocks.js';
 import { nearStreet } from './streets.js';
@@ -56,6 +57,11 @@ export function addSurroundings(group, height) {
       mesh.receiveShadow = true;
     }
     if (items === blocks) mesh.material.map = windowMap;
+    if (items === shrubs || items === woods) {
+      mesh.material.map = maps.canopy ?? null;
+      mesh.material.color.multiplyScalar(2.05);
+      if (items === woods) mesh.material.flatShading = false;
+    }
     mesh.receiveShadow ||= shadows;
     mesh.castShadow = shadows;
     group.add(mesh);
@@ -285,7 +291,7 @@ export function addSurroundings(group, height) {
   addBatch(shrubs, new THREE.IcosahedronGeometry(1, 0), true);
   addBatch(stones, new THREE.IcosahedronGeometry(0.64, 0), true);
   addBatch(woods, new THREE.IcosahedronGeometry(1, 1));
-  addBatch(hills, new THREE.IcosahedronGeometry(1, 3));
+  addBatch(hills, new THREE.IcosahedronGeometry(1, 2));
   addBatch(blocks, new THREE.BoxGeometry());
   addBatch(roofs, new THREE.ConeGeometry(1, 1, 4));
 }

@@ -305,12 +305,12 @@ function archStones(parent, mat, x, y, z, r, width, count, depth) {
 }
 
 export function basilicaVaults(group, ruins, mats) {
-  const { marble, brickDark: shade, concreteCore: trim, gardenHedge, bronze } = mats.now;
+  const { marble, brickDark: shade, concreteCore: trim, lawn, bronze } = mats.now;
   // Exposed concrete and worn brick facing read as a light, dusty mass.
-  const masonry = marble.clone();
-  masonry.color.set(0xd4aa92);
-  const shadow = marble.clone();
-  shadow.color.set(0x917561);
+  const masonry = mats.now.brick.clone();
+  masonry.color.set(0xf7edda);
+  const shadow = trim.clone();
+  shadow.color.set(0xa49483);
   const spring = 7.23;
   const opening = 3.37;
   // Only the curved shell spans the full depth. The cross walls beneath it
@@ -418,7 +418,7 @@ export function basilicaVaults(group, ruins, mats) {
     [-7.5, 10.2, 10.6, 3.04],
     [7.7, 10.5, 8.8, 2.2]
   ]) {
-    block(ruins, gardenHedge, x, 1.52, z, w, 0.045, d);
+    block(ruins, lawn, x, 1.52, z, w, 0.045, d);
   }
   for (const [x, z, h, w] of [
     [-10.5, 8.3, 4.4, 2.2],

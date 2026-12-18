@@ -188,6 +188,6 @@ export function addGroundDetails(group, height) {
   blades.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
   blades.computeVertexNormals();
   batch('Palatine borders and foundations', blocks, new THREE.BoxGeometry());
-  batch('Palatine orchard', leaves, new THREE.IcosahedronGeometry(1), { map: maps.field ?? null });
+  batch('Palatine orchard', leaves, new THREE.IcosahedronGeometry(1), { map: maps.canopy ?? null });
   batch('Palatine verge grasses', tussocks, blades, { side: THREE.DoubleSide });
 }

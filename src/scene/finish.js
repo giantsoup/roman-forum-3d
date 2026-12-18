@@ -81,9 +81,12 @@ export function createFinish(renderer) {
   });
   quadScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), finish));
   const size = new THREE.Vector2();
+  // Limit fill cost while dragging on high-DPI touchscreens. The next
+  // settled frame always restores full resolution and contact shadows.
+  const motionPixels = matchMedia('(pointer: coarse)').matches ? 475000 : 590000;
   return function draw(scene, camera, moving) {
     renderer.getDrawingBufferSize(size);
-    const scale = moving ? Math.min(1, Math.sqrt(590000 / (size.x * size.y))) : 1;
+    const scale = moving ? Math.min(1, Math.sqrt(motionPixels / (size.x * size.y))) : 1;
     const w = Math.max(1, Math.floor(size.x * scale)),
       h = Math.max(1, Math.floor(size.y * scale));
     buffer.setSize(w, h);

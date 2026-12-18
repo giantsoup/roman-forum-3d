@@ -10,6 +10,7 @@ import { getTerrainHeight, createMediterraneanTrees } from '../src/scene/terrain
 import { addGroundDetails } from '../src/scene/grounds.js';
 import { addStreetDetails } from '../src/scene/streets.js';
 import { createLandmarks } from '../src/scene/landmarks.js';
+import { makeGabledRoof } from '../src/scene/orders.js';
 import { batchLandmarks } from '../src/scene/batch.js';
 import { createMaterials } from '../src/scene/materials.js';
 import { createPinVisibility } from '../src/scene/pinVisibility.js';
@@ -21,6 +22,21 @@ import { addCityBlocks } from '../src/scene/cityBlocks.js';
 import { site, walkSections } from '../src/data/site.js';
 import { streets } from '../src/data/streets.js';
 import { secondaryView, cameraPosition, streetViews } from '../src/data/views.js';
+
+// Every face of the tiled gable, including thin vertical edges, needs UV area.
+{
+  const map = new THREE.Texture();
+  map.name = 'tile';
+  const roof = makeGabledRoof(10, 1.8, 14, new THREE.MeshBasicMaterial({ map }));
+  const shell = roof.children[0].geometry.attributes.position.count;
+  const root = new THREE.Group().add(roof);
+  batchLandmarks({ root, ancientGroups: [], ruinOnlyGroups: [] });
+  const { uv } = roof.children[0].geometry.attributes;
+  for (let i = 0; i < shell; i += 3) {
+    const [a, b, c] = [0, 1, 2].map(k => new THREE.Vector2().fromBufferAttribute(uv, i + k));
+    assert(Math.abs(b.sub(a).cross(c.sub(a))) > 1e-8, 'Stretched gable texture');
+  }
+}
 
 // Use a curved test hill to catch routes interpolated only at the waypoints.
 const hill = (x, z) => Math.sin(x / 3) + Math.cos(z / 4);
@@ -103,7 +119,15 @@ const landmarks = createPinVisibility([model.root]);
 const surroundings = new THREE.Group();
 addGroundDetails(surroundings, getTerrainHeight);
 addStreetDetails(surroundings, getTerrainHeight);
-surroundings.add(createMediterraneanTrees());
+const treesInPark = createMediterraneanTrees();
+let treeTriangles = 0;
+treesInPark.traverse((mesh) => {
+  if (!mesh.isInstancedMesh) return;
+  const { index, attributes } = mesh.geometry;
+  treeTriangles += ((index?.count ?? attributes.position.count) * mesh.count) / 3;
+});
+assert(treeTriangles > 0 && treeTriangles < 100000, 'Check the instanced tree triangle budget');
+surroundings.add(treesInPark);
 const obstacles = createPinVisibility([model.root, surroundings]);
 const walk = createRoutePath(getTerrainHeight, 1).group.children[0].geometry.attributes;
 let previous,
@@ -268,7 +292,23 @@ assert.deepEqual(readFileSync('dist/update.html'), readFileSync('public/update.h
 const bundle = html.toString();
 assert(!bundle.includes('__GUIDE_VERSION__'));
 assert(!/<script[^>]+src=|<link[^>]+rel="stylesheet"/.test(bundle));
-assert((bundle.match(/data:image\/webp;base64,/g) || []).length >= 15);
+// These opaque VP8 maps ship in the standalone document. Measure pixels
+// as well as download bytes since WebGL expands each map on the device.
+const surfaces =
+  'bark basalt basalt-n brick brick-n canopy field marble paving paving-n rock sky soil stone stone-n tile tile-n';
+let pixels = 0,
+  encoded = 0;
+for (const name of surfaces.split(' ')) {
+  const data = readFileSync('src/textures/' + name + '.webp');
+  assert.equal(data.toString('ascii', 8, 16), 'WEBPVP8 ', name);
+  const width = data.readUInt16LE(26) & 0x3fff;
+  const height = data.readUInt16LE(28) & 0x3fff;
+  assert(width && height && width === height * (name === 'sky' ? 4 : 1), name);
+  assert(bundle.includes('data:image/webp;base64,' + data.toString('base64')), name);
+  pixels += width * height;
+  encoded += data.length;
+}
+assert(pixels <= 11_000_000 && encoded <= 3_500_000, 'Review mobile texture memory and download size');
 const pdf = execFileSync('unzip', ['-p', 'dist/roman-forum.zip', 'START-HERE.pdf']);
 assert.deepEqual(pdf, readFileSync('dist/START-HERE.pdf'));
 assert(bundle.includes('id="open-in-browser"'));

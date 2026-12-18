@@ -47,9 +47,12 @@ export function createLighting(scene, renderer) {
         float v=asin(clamp(d.y,0.,1.))*.63662;
         vec3 sky=texture2D(panorama,vec2(.60+u*.159155,clamp(.035+v*(1.+.70*sunset),.002,.997))).rgb;
         float sun=max(0.,dot(sunDir,d));
-        vec3 day=mix(sky*vec3(.82,1.05,1.36),vec3(.84,.88,.94),.43*exp(-8.*v));
+        vec3 day=mix(sky*vec3(.53,.91,1.48),vec3(.72,.82,.94),.36*exp(-9.*v));
         vec3 dusk=mix(sky*vec3(.72,.55,.67),vec3(1.26,.48,.21),.61*exp(-4.*v));
-        gl_FragColor=vec4(mix(day,dusk,sunset)+vec3(1.,.73,.43)*(pow(sun,18.)*.48+pow(sun,480.)*3.),1.);
+        // Fade the lower edge into the haze instead of stretching the last row of clouds.
+        vec3 haze=mix(vec3(.74,.8,.85),vec3(1.,.68,.48),sunset);
+        vec3 air=mix(haze,mix(day,dusk,sunset),smoothstep(-.08,.10,d.y));
+        gl_FragColor=vec4(air+vec3(1.,.73,.43)*(pow(sun,18.)*.48+pow(sun,480.)*3.),1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`

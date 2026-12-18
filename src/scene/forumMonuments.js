@@ -257,7 +257,7 @@ export function buildForum({
     block(church, n.bronze, 0, 16.27, 1.35, 0.69, 0.075, 0.09);
     stairs(church, n.brickDark, 8.26, 2.82, 7.27, 3.32, 11);
     for (const s of sides) block(church, n.brick, s * 4.66, 0.74, 9.49, 1.03, 1.77, 2.08);
-    place(church, makeGabledRoof(9.7, 1.97, 8.4, n.brickDark), 0, 11.36, -2.94);
+    place(church, makeGabledRoof(9.7, 1.97, 8.4, n.terracotta), 0, 11.36, -2.94);
     place(church, makePediment(9.4, 1.84, 0.45, plaster), 0, 11.38, -6.9);
     block(church, n.marble, 0, 11.71, 1.51, 9.62, 0.23, 0.77);
     portal(anc, a.travertine, a.frescoRed, 0, 2.8, 1.5, 2.6, 5.6);
@@ -352,7 +352,7 @@ export function buildForum({
     stairs(west, n.travertine, 2.36, 2.83, 12, 2.93, 11, 3.47);
     // Three unequally spaced basins leave a long open patch of lawn.
     // Keep the old pool surfaces below the lawn while both eras are visible.
-    block(remains, n.gardenHedge, 0, 0.523, 0, 20.94, 0.202, 4.24);
+    block(remains, n.lawn, 0, 0.523, 0, 20.94, 0.202, 4.24);
     for (const [layer, basins] of [
       [
         gallery,
@@ -770,7 +770,7 @@ export function buildForum({
       drum(pier, n.marble, 0, 1.69, -0.39, 0.24, 0.29, 3.38);
       block(pier, n.marble, 0, 3.36, -0.12, 1.02, 0.19, 1.19);
       remnant(pier, n.travertine, 0.14, 3.45, 0, 1.17, 0.84, [0.38, 0.31, 0.12]);
-      block(ruins, n.gardenHedge, 0, floor + 0.01, 0, width - 1.3, 0.04, 5.05);
+      block(ruins, n.lawn, 0, floor + 0.01, 0, width - 1.3, 0.04, 5.05);
       for (const side of sides) {
         for (let i = 0; i < count; i++) {
           const x = (i + 0.5) * span - width / 2;
@@ -870,7 +870,7 @@ export function buildForum({
     const ruins = addRuinOnly(g);
     block(g, n.brick, 0, 5.08, 0, 9.6, 11.04, 13.5);
     place(g, makePediment(9.6, 1.71, 13.5, n.brick), 0, 10.6, 0);
-    place(g, makeGabledRoof(10.12, 1.8, 14.24, n.brickDark), 0, 10.76, 0);
+    place(g, makeGabledRoof(10.12, 1.8, 14.24, n.terracotta), 0, 10.76, 0);
     block(g, n.brickDark, 0, 10.53, 0, 10.06, 0.27, 14.03);
     for (let i = -17; i <= 17; i++) {
       const x = i * 0.285;

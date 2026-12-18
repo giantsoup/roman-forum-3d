@@ -18,7 +18,7 @@ export async function loadTextures(progress) {
       });
       texture.name = name;
       texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-      texture.anisotropy = name === 'sky' ? 1 : 4;
+      texture.anisotropy = name === 'sky' ? 1 : ['basalt', 'paving', 'tile', 'field'].includes(name) ? 4 : 2;
       if (!name.endsWith('-n')) texture.colorSpace = THREE.SRGBColorSpace;
       maps[name] = texture;
       pending.delete(file);
