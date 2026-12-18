@@ -316,6 +316,7 @@ const pinRecords = STOPS.map((stop) => {
 // Subtle orientation tags for iconic non-stop landmarks
 const ORIENTATION_TAGS = [
   { key: 'colosseum', pos: new THREE.Vector3(...at(site.colosseum, 22)) },
+  { key: 'venusRoma', pos: new THREE.Vector3(...at(site.venus, 14.8)) },
   { key: 'circusMaximus', pos: new THREE.Vector3(...at(site.circus, 6.5)) },
   { key: 'tabularium', pos: new THREE.Vector3(...at(site.tabularium, 31)) }
 ].map((item) => {

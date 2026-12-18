@@ -13,7 +13,7 @@ export const site = {
   farnese: [15, 29, -0.12],
   circus: [51, 138, -0.09],
   titus: [42, 0, Math.PI / 2 + 0.18],
-  venus: [61, -18, 0.19],
+  venus: [58.4, -16.5, 0.19],
   maxentius: [22, -27, 0.1],
   faustina: [-10, -22, 0.02],
   vesta: [-15, 1, 0.1],

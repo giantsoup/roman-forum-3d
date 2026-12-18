@@ -31,6 +31,15 @@ const readings = {
     'stop 7': 'stop seven',
     'stop 9': 'stop nine',
     'St John': 'Saint John',
+    // Match the surrounding phrase so a different sense of the same word
+    // (a wound, a present-tense reading, or a decorative bow) stays intact.
+    'wound through': '[[wˈaʊnd]] through',
+    'herald read out': 'herald [[ɹˈɛd]] out',
+    'bows of warships': '[[bˈaʊz]] of warships',
+    'doorway records': 'doorway [[ɹɪkˈɔːɹdz]]',
+    'usually use it': 'usually [[jˈuːz]] it',
+    'Use the fountain': '[[jˈuːz]] the fountain',
+    'Use the gap': '[[jˈuːz]] the gap',
     // Use explicit phonemes where American English would misread a name.
     Trajan: '[[tɹˈeɪdʒən]]',
     Caelian: '[[sˈiːliən]]',

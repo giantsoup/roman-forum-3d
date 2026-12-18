@@ -15,27 +15,27 @@
     }
   },
   "2": {
-    "script": "3aa8ceca6a3fae672170d397a169a521d1399137bb64c9d8e0c39d1fb36a1716",
-    "seconds": 120.13,
+    "script": "7c7485acdfd0dcfc080e99f5058c1a10e8174e1f39b7a73bdf5c6d24c8c1cc40",
+    "seconds": 120.23,
     "voice": "kokoro-v1.0-af_heart",
     "starts": {
       "story": 0.0,
-      "facts": 82.496,
-      "visit": 96.107
+      "facts": 82.603,
+      "visit": 96.213
     }
   },
   "3": {
-    "script": "b87e6bc77072f97fab55579615af370212caeb7ec262781b4ca4fc25981dc6b5",
-    "seconds": 129.28,
+    "script": "ed164265f88ec7ee3367a13fe4edd5c0a6e4edc17b9b3cfbfaa28760766a7a60",
+    "seconds": 129.41,
     "voice": "kokoro-v1.0-af_heart",
     "starts": {
       "story": 0.0,
-      "facts": 94.741,
-      "visit": 109.696
+      "facts": 94.869,
+      "visit": 109.824
     }
   },
   "4": {
-    "script": "eac20de74267b31b4bdc57f486d8dbd62a43678f2eb4a3d0d79e2f1c173a39a2",
+    "script": "070983ee1a8ccdd2587d1144075c93a96b9ca67e532bfc73b2237d42ddddf13a",
     "seconds": 123.26,
     "voice": "kokoro-v1.0-af_heart",
     "starts": {
@@ -75,13 +75,13 @@
     }
   },
   "8": {
-    "script": "befef146a4d73243d7c3f9cdb1e19d53e8d619a41d3f40ccf176750f7bcc0761",
-    "seconds": 122.2,
+    "script": "e1d1fb9b3d37356e2c4b4f5ecd49a62249ddc2bb26709308624bddd6bddb1641",
+    "seconds": 122.22,
     "voice": "kokoro-v1.0-af_heart",
     "starts": {
       "story": 0.0,
-      "facts": 85.397,
-      "visit": 102.315
+      "facts": 85.419,
+      "visit": 102.336
     }
   },
   "9": {
@@ -95,7 +95,7 @@
     }
   },
   "10": {
-    "script": "e2fcd2ca58c28eb7f614e046a1a643790e9d50f1f5948b4ffbde751948ffcabc",
+    "script": "739fa77a41f152dcfb75463d8f8ff16a32ccfff6da7c88601556f70bfd09bab5",
     "seconds": 122.05,
     "voice": "kokoro-v1.0-af_heart",
     "starts": {
@@ -105,8 +105,8 @@
     }
   },
   "11": {
-    "script": "21b4a5039ec52419f5e10f82630a66f1bb14e35a177f7ad2bb479d732058286d",
-    "seconds": 122.33,
+    "script": "a3f5602f6ecf4f72f02d69c56df00295a69e87a0c04845ab6830879a89134a41",
+    "seconds": 122.39,
     "voice": "kokoro-v1.0-af_heart",
     "starts": {
       "story": 0.0,
@@ -135,13 +135,13 @@
     }
   },
   "14": {
-    "script": "8a2d7306ca765bb7994d67b42e7e6c52cde840f2ad78a4115c80a85617d45aa7",
-    "seconds": 130.01,
+    "script": "ba35958b736b7fe176d17935a21413351351c163f3321b5927a687ec8c9d4651",
+    "seconds": 130.03,
     "voice": "kokoro-v1.0-af_heart",
     "starts": {
       "story": 0.0,
       "facts": 92.949,
-      "visit": 108.309
+      "visit": 108.331
     }
   },
   "15": {

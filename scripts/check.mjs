@@ -14,6 +14,7 @@ import { STOPS } from '../src/data/stops.js';
 import { scriptFor, sectionsFor } from './narration.mjs';
 import { addNorthFrontage } from '../src/scene/northFrontage.js';
 import { addCityBlocks } from '../src/scene/cityBlocks.js';
+import { site } from '../src/data/site.js';
 import { streets } from '../src/data/streets.js';
 import { secondaryView, cameraPosition, streetViews } from '../src/data/views.js';
 
@@ -73,6 +74,25 @@ assert.equal(pickAt(0), null);
 const materials = createMaterials();
 const model = createLandmarks(materials);
 batchLandmarks(model);
+// From either chamber the centre of the apse must recede farther than
+// both shoulders. A transverse or offset half-cylinder fails this test.
+const temple = model.root.getObjectByName('Temple of Venus and Roma');
+const [tx, tz, yaw] = site.venus;
+const along = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+const across = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
+const templeRay = new THREE.Raycaster();
+for (const side of [-1, 1]) {
+  const depths = [-1.25, 0, 1.25].map((offset) => {
+    const origin = new THREE.Vector3(tx, 9, tz)
+      .addScaledVector(along, side * 4)
+      .addScaledVector(across, offset);
+    templeRay.set(origin, along.clone().multiplyScalar(-side));
+    return templeRay.intersectObject(temple)[0]?.distance;
+  });
+  assert(depths.every(Number.isFinite));
+  assert(Math.abs(depths[0] - depths[2]) < 0.05);
+  assert(depths[1] > depths[0] + 0.45 && depths[1] < 4);
+}
 const landmarks = createPinVisibility([model.root]);
 // Test each segment at its rendered height, including the approach through the gate.
 const walk = createRoutePath(getTerrainHeight, 1).group.children[0].geometry.attributes;
@@ -235,6 +255,24 @@ for (const id of ['load-report', 'report-error', 'report-device', 'report-operat
   assert(earlyPage.includes('id="' + id + '"'), 'Missing startup diagnostic ' + id);
 }
 assert(!earlyPage.includes('data:audio/') && !earlyPage.includes('data:image/webp'));
+
+// The same spelling can call for different vowels or stresses within the tour.
+for (const [stop, phrase] of [
+  [2, '[[wˈaʊnd]] through'],
+  [3, 'usually [[jˈuːz]] it'],
+  [4, '[[jˈuːz]] the fountain'],
+  [8, 'Read them'],
+  [8, 'doorway [[ɹɪkˈɔːɹdz]]'],
+  [10, 'herald [[ɹˈɛd]] out'],
+  [11, '[[jˈuːz]] the gap'],
+  [12, 'can still read'],
+  [14, '[[bˈaʊz]] of warships']
+]) {
+  assert(
+    scriptFor(stop, 'en').some((line) => line.includes(phrase)),
+    'Check pronunciation at stop ' + stop
+  );
+}
 
 for (const lang of ['en', 'pl']) {
   const tracks = JSON.parse(readFileSync('src/audio/' + lang + '/tracks.json', 'utf8'));

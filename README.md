@@ -19,6 +19,8 @@ The layout was checked against [Google Maps satellite view](https://www.google.c
 
 The street plan follows the perimeter of the park, including the turn at the Colosseum, the separate San Gregorio promenade and the streets below the west slope. The closest blocks use approximate roof footprints and courtyards. Street details draw on [Rome’s San Gregorio before-and-after photos](https://www.comune.roma.it/web-resources/cms/documents/immagini_presentazione_atlante_09102025.pdf#page=2) and a [photograph of the Palatine entrance](https://wikimapia.org/11194064/pl/Wej%C5%9Bcie-na-Palatyn). Building heights, windows, railings and street plaques are illustrative. The scene does not track construction or traffic changes.
 
+Between the Arch of Titus and the Colosseum, the [Temple of Venus and Roma](https://colosseo.it/en/marvels/temple-of-venus-and-roma/) has a separate bilingual map label. The apses face opposite ends of the terrace. The present-day layout follows the overhead image and a [view from the Colosseum](https://commons.wikimedia.org/wiki/File:Temple_of_Venus_and_Roma_(14819291950).jpg). The ancient model uses the [ten-by-twenty-two-column reconstruction](https://ancientromelive.org/temple-of-venus-and-roma-venus-et-roma/). Roof heights, surviving masonry and architectural details are approximate.
+
 Monument footprints, paths, elevation, tree groups and hedges are approximations. Individual plants, background buildings and secondary details are illustrative. Ancient mode combines different centuries and keeps the modern landscape for orientation. Follow posted paths, closures and ticket conditions on site. The Story or Opis panel lists sources for each stop.
 
 ## If the guide stalls

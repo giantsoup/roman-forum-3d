@@ -1,4 +1,5 @@
 import { site } from '../data/site.js';
+import { buildVenusRoma } from './venusRoma.js';
 import { buildForum } from './forumMonuments.js';
 import { buildPalatine } from './palatineMonuments.js';
 import { inscription, decorateArch, arcade, amphitheatre, basilicaVaults, block } from './architecture.js';
@@ -282,65 +283,10 @@ export function createLandmarks(mats) {
   {
     const g = new THREE.Group();
     const [x, z, yaw] = site.venus;
-    const y = getTerrainHeight(x, z);
-    g.position.set(x, y - 0.2, z);
+    g.name = 'Temple of Venus and Roma';
+    g.position.set(x, 6.45, z);
     g.rotation.y = yaw;
-    g.scale.set(1.36, 1, 1.19);
-
-    const terrace = new THREE.Mesh(new THREE.BoxGeometry(26, 2.4, 16), mats.now.travertineDark);
-    terrace.position.y = 1.2;
-    g.add(terrace);
-
-    // Surviving back-to-back brick apses
-    const apseMat = mats.now.brick.clone();
-    apseMat.side = THREE.DoubleSide;
-    const apseW = new THREE.Mesh(
-      new THREE.CylinderGeometry(4.2, 4.2, 6.2, 12, 1, true, -Math.PI / 2, Math.PI),
-      apseMat
-    );
-    apseW.position.set(-1.5, 5.4, 0);
-    const apseE = new THREE.Mesh(
-      new THREE.CylinderGeometry(4.2, 4.2, 6.2, 12, 1, true, Math.PI / 2, Math.PI),
-      apseMat
-    );
-    apseE.position.set(1.5, 5.4, 0);
-    g.add(apseW, apseE);
-
-    const ruins = addRuinOnly(g);
-    // Partial grey granite columns along terrace edge
-    for (let cx = -10; cx <= 10; cx += 4) {
-      const c = makeColumn(4.8, 0.3, mats.now.graniteGrey);
-      c.position.set(cx, 2.4, 6.8);
-      ruins.add(c);
-    }
-
-    const anc = addAncient(g);
-    const cella = new THREE.Mesh(new THREE.BoxGeometry(19, 8.4, 11.5), mats.ancient.marble);
-    cella.position.set(0, 6.6, 0);
-    const roof = makeGabledRoof(14.5, 3.2, 23, mats.ancient.roof);
-    roof.rotation.y = Math.PI / 2;
-    roof.position.set(0, 10.8, 0);
-    anc.add(cella, roof);
-    block(anc, mats.ancient.travertine, 0, 10.45, 0, 23, 0.72, 14.3);
-    for (const side of [-1, 1]) {
-      const face = makePediment(14, 3, 0.42, mats.ancient.marble);
-      face.position.set(side * 11.25, 10.84, 0);
-      face.rotation.y = Math.PI / 2;
-      anc.add(face);
-      for (let i = 0; i < 15; i++) {
-        const c = makeColumn(7.7, 0.31, mats.ancient.marble);
-        c.position.set((i - 7) * 1.54, 2.4, side * 6.55);
-        anc.add(c);
-      }
-      for (let i = 1; i < 9; i++) {
-        const c = makeColumn(7.7, 0.31, mats.ancient.marble);
-        c.position.set(side * 10.78, 2.4, (i - 4.5) * 1.455);
-        anc.add(c);
-      }
-      for (let i = 0; i < 6; i++)
-        block(g, mats.now.travertine, side * (13 + i * 0.36), 1.07 - i * 0.18, 0, 0.42, 2.14 - i * 0.36, 10);
-    }
-
+    buildVenusRoma(g, addRuinOnly(g), addAncient(g), mats);
     registerLandmark(g, null);
   }
 
