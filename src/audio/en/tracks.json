@@ -1,66 +1,82 @@
 {
   "0": {
-    "script": "054b2515bddd7072e900feddc1e2b4c55df630a356eb5f206eadc30b9d9930e5",
-    "seconds": 67.09
+    "script": "5b93d50335cf9dcef02f6a4f464522c825c063fa7e02b814f5a31e8c591e2958",
+    "seconds": 63.59,
+    "voice": "kokoro-v1.0-af_heart"
   },
   "1": {
-    "script": "995a2881fecb003dda4911f8348f5fc614ea1c3db3d482e71b7c38ecdd23a275",
-    "seconds": 50.74
+    "script": "abd09886bbf317657af651811ea91a10de398d64ca5be4407349ed95598b6f5f",
+    "seconds": 49.81,
+    "voice": "kokoro-v1.0-af_heart"
   },
   "2": {
     "script": "994f1dbf6b43ada9ada966ce21ba90afe07279e0c4469895900d84cd2a907356",
-    "seconds": 40.81
+    "seconds": 42.2,
+    "voice": "kokoro-v1.0-af_heart"
   },
   "3": {
     "script": "2f74ab926512b1cdc9c547ab7ebd5ab5e493214153182f0edf8fe93bc5f872fb",
-    "seconds": 38.36
+    "seconds": 36.95,
+    "voice": "kokoro-v1.0-af_heart"
   },
   "4": {
     "script": "6f50dcd0106d6e1c41368ea01d78383fc4020e51b6d34caf9cef4479962ab4ba",
-    "seconds": 41.26
+    "seconds": 40.77,
+    "voice": "kokoro-v1.0-af_heart"
   },
   "5": {
-    "script": "3bc81e6b38d5c7c51a60afa0bab8335f335ce8c5994ac0fb3d21474f5bf69611",
-    "seconds": 35.71
+    "script": "9dcaf1f1478a5177f1a325d6c770186d4a9a74166ad2d04f63dfa9a5b0dd7cd3",
+    "seconds": 39.96,
+    "voice": "kokoro-v1.0-af_heart"
   },
   "6": {
-    "script": "2850c6248ba118387cec84abe1755cb9ed0843ddf0aba97dd4288ab23b0a0a0c",
-    "seconds": 44.54
+    "script": "ad30854a6c229c849a199c35d4c9e9bc1d25f5b8f2f456b4ba0304aefbf83480",
+    "seconds": 45.48,
+    "voice": "kokoro-v1.0-af_heart"
   },
   "7": {
-    "script": "3e7f32c3182b887772225f5e9dc2c909987f90609cd5b7f5692ed022ce4a4b12",
-    "seconds": 45.3
+    "script": "bdcd7874bb9947909cc7d92306bb653a2c94a18ec09f8117cd8a57b74cc7ea7b",
+    "seconds": 44.52,
+    "voice": "kokoro-v1.0-af_heart"
   },
   "8": {
-    "script": "e1c3a71a29a73a0d4b190066aafc3e92231114b3293230dca87103c2bfc42f5e",
-    "seconds": 44.11
+    "script": "33b234c7ca4a47a4437a80ce1af7db2996c8c8844b5b7126da8b682c1b437fd0",
+    "seconds": 45.65,
+    "voice": "kokoro-v1.0-af_heart"
   },
   "9": {
     "script": "bbea30a11621a027b983aaca5309e7b62da21e40023e49f90d6a43c777a4f5da",
-    "seconds": 43.48
+    "seconds": 42.99,
+    "voice": "kokoro-v1.0-af_heart"
   },
   "10": {
-    "script": "a9e7f0949c1cc7d8dd5a1a7f9f17fd0a5b666b0425e60994e93bad1ada813865",
-    "seconds": 43.39
+    "script": "813af6f300cc667a6eb2584c6a40e3f1bd390b2488e66e780d60b5d793972453",
+    "seconds": 45.5,
+    "voice": "kokoro-v1.0-af_heart"
   },
   "11": {
     "script": "579eb9390167a0a9595793c18095149d4328aac9ac18e1a915f296bf92786fdb",
-    "seconds": 44.87
+    "seconds": 45.1,
+    "voice": "kokoro-v1.0-af_heart"
   },
   "12": {
-    "script": "0017ad0f690533709a695788c25933f1779b45233e29f2f6e73aa19fc7b25a21",
-    "seconds": 44.37
+    "script": "c059d0a5360343151531df74cdc4df0d0733c39d24b803c9d45c5d0c30f9cb95",
+    "seconds": 46.04,
+    "voice": "kokoro-v1.0-af_heart"
   },
   "13": {
-    "script": "fd9f617ec0aa3e7a3dbdd4cc30cdeecbb3e322eef8e4ab19c1c899199bf99994",
-    "seconds": 48.28
+    "script": "0f0ce61b2dda728ca4cdb21d01af01f07dc65127e149a7cd07427c6e3c07764f",
+    "seconds": 49.32,
+    "voice": "kokoro-v1.0-af_heart"
   },
   "14": {
-    "script": "9c6f9573902641182c220f105451b84ff23daf1c913eb411f798c3445bb269b2",
-    "seconds": 50.02
+    "script": "5e009fe27c225d85932c302e72cf33233e181a1359dbd1639ec52ee2e01135ac",
+    "seconds": 51.84,
+    "voice": "kokoro-v1.0-af_heart"
   },
   "15": {
-    "script": "e6b137508f2be737c4a63e8b282f69007daa0d98d8c9ad45c546320fc2eae275",
-    "seconds": 52.35
+    "script": "75dd111b4d9d61e6ba84d0fb6ad9f4b1cb0623ecc7b859614920b0cde4a36fce",
+    "seconds": 52.78,
+    "voice": "kokoro-v1.0-af_heart"
   }
 }

@@ -78,6 +78,7 @@ assert(!earlyPage.includes('data:audio/') && !earlyPage.includes('data:image/web
 for (const lang of ['en', 'pl']) {
   const tracks = JSON.parse(readFileSync('src/audio/' + lang + '/tracks.json', 'utf8'));
   for (const id of [0, ...STOPS.map((stop) => stop.id)]) {
+    if (lang === 'en') assert.equal(tracks[id].voice, 'kokoro-v1.0-af_heart', 'Unexpected voice at stop ' + id);
     const digest = createHash('sha256').update(scriptFor(id, lang).join('\n')).digest('hex');
     assert.equal(tracks[id].script, digest, `Regenerate the ${lang} narration for stop ${id}`);
     const clip = readFileSync(`src/audio/${lang}/${id}.mp3`);

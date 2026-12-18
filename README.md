@@ -41,9 +41,12 @@ Deploy the contents of `dist` together. The production service worker caches the
 
 ### Updating the narration
 
-The 32 mono MP3 files are included in the repository. Building the guide needs no speech service. The two synthetic voices are Piper [Cori](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_GB/cori/high) and [Gosia](https://huggingface.co/rhasspy/piper-voices/tree/main/pl/pl_PL/gosia/medium). Each model directory contains an ONNX file and its matching JSON configuration. Download both pairs into the same local folder outside the repository.
+The 32 mono MP3 files are included in the repository. Building or playing the guide needs no speech service. To re-record a language, use Python 3.12 and FFmpeg with libmp3lame. Keep the model files outside the repository.
 
-After editing the guide text, review the pronunciation rules in [narration.mjs](scripts/narration.mjs). With FFmpeg including libmp3lame, Python 3.12 and piper-tts 1.9.2 installed, run the following from the project root, replacing the model folder path.
+- English uses the American female voice `af_heart` from Kokoro. Install `kokoro-onnx==0.6.1` and download [model.onnx](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/blob/main/onnx/model.onnx) and [voices-v1.0.bin](https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0) to the same folder. Each paragraph is synthesized together to preserve natural phrasing.
+- Polish uses Piper [Gosia](https://huggingface.co/rhasspy/piper-voices/tree/main/pl/pl_PL/gosia/medium). Install `piper-tts==1.9.2` and save both the ONNX model and its matching JSON configuration in the model folder.
+
+After editing the guide text, review the pronunciation rules in [narration.mjs](scripts/narration.mjs). Run the commands for the languages you changed from the project root, replacing the model folder path.
 
 ```sh
 python3 scripts/record.py en /path/to/models
@@ -52,4 +55,4 @@ npm run build
 npm test
 ```
 
-The recorder skips unchanged scripts. Remove a specific MP3 before running it to force a fresh take. Commit the changed MP3s and track manifests together.
+The recorder skips unchanged scripts. Use `--force` to regenerate every track for a language. Commit the changed MP3s and track manifests together.
