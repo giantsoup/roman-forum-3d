@@ -66,8 +66,15 @@ const readings = {
     '80 minut': 'osiemdziesiąt minut',
     'przystanku 7': 'przystanku siódmym',
     'przystanku 9': 'przystanku dziewiątym',
-    'Via di San Gregorio': 'Wia di San Gregorio',
-    'Via Sacra': 'Wia Sakra',
+    'Via di San Gregorio': 'Wi-a di San Gregorio',
+    'Via Sacra': 'Wi-a Sakra',
+    'Aqua Claudia': 'Akwa Klaudia',
+    'Circus Maximus': '[[tsˈɨrkus mˈaksimus]]',
+    'San Lorenzo': 'San Lorenco',
+    Farnese: 'Farneze',
+    Bazylika: '[[baˈzɨlʲika]]',
+    bazyliki: '[[baˈzɨlʲikʲi]]',
+    bazylikę: '[[baˈzɨlʲikɛ]]',
     Uscita: 'uszita'
   }
 };

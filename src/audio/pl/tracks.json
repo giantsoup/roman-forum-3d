@@ -1,39 +1,46 @@
 {
   "0": {
-    "script": "34897c873a53e043bab0a44d3e9e583ceabe63e5dbf103fcc8bfae4835e099da",
-    "seconds": 76.39
+    "script": "f5eb867a25947a3ab6bc7688babfd38a9a11996bd54149d18bb4f615970c417e",
+    "seconds": 76.36,
+    "voice": "pl_PL-gosia-medium"
   },
   "1": {
-    "script": "3fbd7c879020676f86a61f18844b27f8d020774970deb7974ae54f6211a4769d",
-    "seconds": 48.89
+    "script": "ae94e1fcc7b81a73a63076041c6626f4bd11332a12ae57cd24840559e4b51d64",
+    "seconds": 49.06,
+    "voice": "pl_PL-gosia-medium"
   },
   "2": {
-    "script": "aa2dffaf4a6d3bcc795a38df1f7ee914b14ca14af29fdd3bde1f974db1591be3",
-    "seconds": 50.67
+    "script": "925b637fee4284d6239ad7bffa11f8d4b28b3667df5689f9f807689b498cea4a",
+    "seconds": 50.27,
+    "voice": "pl_PL-gosia-medium"
   },
   "3": {
-    "script": "6b695e62dafed07b67d47d1d6af7bf2c151ba605c2c999849a089a0e84c7f90c",
-    "seconds": 42.69
+    "script": "d58b847cfc27b13e0b463220942afe1d5a3d1fdbd530cbf1c56013a95c10f077",
+    "seconds": 42.32,
+    "voice": "pl_PL-gosia-medium"
   },
   "4": {
     "script": "bd2400784f25f4558d3253cc1ce317aec294f2e46fb0fe5ebbcd53977fb48fe3",
     "seconds": 44.34
   },
   "5": {
-    "script": "55d3dcec5241097e54d6ee757622071f17cc329d23d0c148e3436ad645389033",
-    "seconds": 42.16
+    "script": "2bb2cb908cbd32ff4fabf1bc6eb48bb5eefb9305a4e2af8de04ac59d153c51fc",
+    "seconds": 41.97,
+    "voice": "pl_PL-gosia-medium"
   },
   "6": {
     "script": "bb23a7e711cf3ad9447b798483837d0e3f23069c586c42dac0b8a6901d026fd1",
     "seconds": 50.97
   },
   "7": {
-    "script": "c004dff8d38f8d21d3fdf5c02f3a68c12ca88898bc90f35187e7b635e85a1864",
-    "seconds": 47.14
+    "script": "4722bfdd21cbc8a6cf3ba456694945da273b27a57afd1a77ec4985f1afd35cc7",
+    "seconds": 47.47,
+    "voice": "pl_PL-gosia-medium"
   },
   "8": {
-    "script": "cbe066a5dce03f3ba61b0fb97f0bfb47fd554d74562f67025bb081ed2b2d1612",
-    "seconds": 50.57
+    "script": "dffc1f4c91936d18e4b222fa27775a97c4d3d437d0fbcbf7218364be3170aca3",
+    "seconds": 50.69,
+    "voice": "pl_PL-gosia-medium"
   },
   "9": {
     "script": "fcbc988fed1f4b56a5542a2f017109781216380b9c45aa2831ef8b3d91386752",
@@ -48,8 +55,9 @@
     "seconds": 47.0
   },
   "12": {
-    "script": "11b4454ff64518dd31b823e1e0deb7d123a81147ea917b59dd16babb9d014841",
-    "seconds": 52.42
+    "script": "ab0c53da2bfd1228674063f8c17b06c931c5ee6c9b2d533d40064d0ff72ab7a0",
+    "seconds": 52.37,
+    "voice": "pl_PL-gosia-medium"
   },
   "13": {
     "script": "1c330f54fba785a6cae0ee7f16df1f5c9becf9d5c052a8cf1595bdb6c3b41495",
