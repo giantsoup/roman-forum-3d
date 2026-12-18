@@ -14,13 +14,11 @@ const html = (built.slice(0, start) + built.slice(end))
   .replace('</body>', () => built.slice(start, end) + '</body>');
 const sha = (data) => createHash('sha256').update(data).digest('hex');
 const worker = await readFile('scripts/sw.js', 'utf8');
-const version = sha(html + worker).slice(0, 16);
+const version = sha(html + worker + (await readFile('public/update.html', 'utf8'))).slice(0, 16);
 const bundle = html.replaceAll('__GUIDE_VERSION__', version);
 await writeFile('dist/index.html', bundle);
-await writeFile(
-  'dist/sw.js',
-  worker.replaceAll('__GUIDE_VERSION__', version).replace('__GUIDE_DIGEST__', sha(bundle))
-);
+await writeFile('dist/sw.js', worker);
+await writeFile('dist/guide.json', JSON.stringify({ version, sha256: sha(bundle) }));
 await copyFile('dist/index.html', 'roman-forum-walkthrough.html');
 for (const lang of ['en', 'pl']) {
   const manifest = {

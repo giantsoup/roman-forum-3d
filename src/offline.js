@@ -6,6 +6,7 @@ const installed = navigator.standalone || matchMedia('(display-mode: standalone)
 const setup = new URLSearchParams(location.search).get('setup') === '1';
 let status = file ? 'file' : import.meta.env.PROD ? 'saving' : 'error';
 let lang;
+let previous = false;
 const messages = {
   en: {
     file: 'Standalone copy',
@@ -13,6 +14,9 @@ const messages = {
     ready: 'Ready offline',
     error: 'Offline copy unavailable',
     save: 'Save HTML',
+    update: 'Update guide',
+    local: 'Opens from this device, even with mobile data on. Updates are manual.',
+    previous: 'An earlier copy is saved on this device. To replace it, choose Update guide on Wi-Fi.',
     retry: 'Try again',
     hint: 'Reopen this page in the same browser in airplane mode to test it. Source links need internet.',
     install:
@@ -28,6 +32,11 @@ const messages = {
     ready: 'Dostępne offline',
     error: 'Brak kopii offline',
     save: 'Pobierz HTML',
+    update: 'Aktualizuj przewodnik',
+    local:
+      'Przewodnik otwiera się z pamięci urządzenia także przy włączonej transmisji danych. Aktualizacje są ręczne.',
+    previous:
+      'Na urządzeniu jest wcześniejsza wersja. Aby ją zastąpić, wybierz „Aktualizuj przewodnik” w sieci Wi-Fi.',
     retry: 'Spróbuj ponownie',
     hint: 'Włącz tryb samolotowy i otwórz stronę ponownie w tej samej przeglądarce. Źródła wymagają internetu.',
     install:
@@ -60,34 +69,37 @@ export function showOffline(language) {
   const save = document.querySelector('#save-copy');
   save.textContent = msg.save;
   save.hidden = file || !import.meta.env.PROD || appleMobile || installed || setup;
+  const update = document.querySelector('#update-guide');
+  update.hidden = status !== 'ready';
+  update.textContent = msg.update;
+  update.href = './update.html?lang=' + language;
   document.querySelector('#offline-hint').textContent =
-    msg[status + 'Hint'] || (installed ? msg.installed : msg.hint);
+    status === 'ready'
+      ? previous
+        ? msg.previous
+        : msg.local
+      : msg[status + 'Hint'] || (installed ? msg.installed : msg.hint);
   const install = document.querySelector('#install-hint');
   install.hidden = file || installed || !(appleMobile || setup);
   install.textContent = msg.install;
-  document.querySelector('#offline-hint').hidden = !install.hidden && status !== 'error';
+  document.querySelector('#offline-hint').hidden = !install.hidden && status === 'saving';
   const retry = document.querySelector('#retry-offline');
   retry.hidden = status !== 'error';
   retry.textContent = msg.retry;
 }
 
-async function checkController() {
-  const controller = navigator.serviceWorker?.controller;
-  if (!controller) return false;
+function ask(controller, action) {
   return new Promise((resolve) => {
     const { port1, port2 } = new MessageChannel();
-    function done(verified) {
+    function done(result) {
       clearTimeout(timeout);
       port1.close();
-      resolve(verified);
+      resolve(result);
     }
-    const timeout = setTimeout(() => done(false), 5000);
-    port1.onmessage = (event) =>
-      done(
-        event.data === 'roman-forum-3d-__GUIDE_VERSION__' && controller === navigator.serviceWorker.controller
-      );
+    const timeout = setTimeout(() => done(false), action === 'guide-status' ? 10000 : 210000);
+    port1.onmessage = (event) => done(event.data);
     try {
-      controller.postMessage('guide-status', [port2]);
+      controller.postMessage(action, [port2]);
     } catch {
       done(false);
     }
@@ -95,10 +107,19 @@ async function checkController() {
 }
 
 let revision = 0;
-async function refresh() {
+async function refresh(saveIfEmpty = false) {
   const id = ++revision;
-  const ready = await checkController();
-  if (id !== revision) return;
+  const controller = navigator.serviceWorker?.controller;
+  let name = controller && (await ask(controller, 'guide-status'));
+  // Only an explicit cache miss can start a first download. A slow reply,
+  // reconnect or newer remote edition is never a reason to fetch the guide.
+  if (name === null && controller && saveIfEmpty && id === revision) {
+    await ask(controller, 'save-guide');
+    name = await ask(controller, 'guide-status');
+  }
+  if (id !== revision || controller !== navigator.serviceWorker?.controller) return;
+  const ready = typeof name === 'string' && name.startsWith('roman-forum-3d-');
+  previous = ready && name !== 'roman-forum-3d-__GUIDE_VERSION__';
   status = ready ? 'ready' : 'error';
   showOffline(lang);
 }
@@ -106,14 +127,13 @@ async function refresh() {
 async function register() {
   status = 'saving';
   showOffline(lang);
+  if (navigator.serviceWorker?.controller) return refresh(true);
   try {
-    const reg = await navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' });
-    const pending = reg.installing || reg.waiting;
-    if (pending) {
-      pending.addEventListener('statechange', () => {
-        if (['activated', 'redundant'].includes(pending.state)) refresh();
-      });
-    } else await refresh();
+    await navigator.serviceWorker.register('./sw.js');
+    await navigator.serviceWorker.ready;
+    // clients.claim() triggers controllerchange. It can also have happened
+    // before registration resolved, for instance in another window.
+    if (!navigator.serviceWorker.controller) await refresh();
   } catch {
     await refresh();
   }
@@ -122,13 +142,9 @@ async function register() {
 export function saveOffline() {
   if (file || !import.meta.env.PROD) return;
   document.querySelector('#retry-offline').onclick = register;
-  navigator.serviceWorker?.addEventListener('controllerchange', refresh);
+  navigator.serviceWorker?.addEventListener('controllerchange', () => refresh(true));
   window.addEventListener('pageshow', (event) => {
     if (event.persisted) refresh();
   });
-  window.addEventListener('online', () => {
-    if (status === 'error') register();
-  });
-  if (navigator.serviceWorker?.controller && navigator.onLine === false) refresh();
-  else register();
+  register();
 }

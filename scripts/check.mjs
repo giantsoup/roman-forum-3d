@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { runInNewContext } from 'node:vm';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -154,7 +155,63 @@ assert.deepEqual(
     maxBuffer: html.byteLength + 1024
   })
 );
-assert(sw.includes(createHash('sha256').update(html).digest('hex')));
+assert.equal(sw, readFileSync('scripts/sw.js', 'utf8'));
+const edition = JSON.parse(readFileSync('dist/guide.json', 'utf8'));
+assert.equal(edition.sha256, createHash('sha256').update(html).digest('hex'));
+assert.deepEqual(readFileSync('dist/update.html'), readFileSync('public/update.html'));
+
+// A browser can install a new worker and report connectivity while the
+// previous edition is the only reachable copy. Neither step may go online.
+{
+  const scope = 'https://example.org/roman-forum-3d/';
+  const old = 'roman-forum-3d-0123456789abcdef';
+  const cached = { ok: true };
+  const handlers = {};
+  const requests = [];
+  runInNewContext(sw, {
+    self: {
+      registration: { scope },
+      navigator: { onLine: true },
+      addEventListener: (type, handler) => {
+        handlers[type] = handler;
+      },
+      skipWaiting: async () => {},
+      clients: { claim: async () => {} }
+    },
+    caches: {
+      keys: async () => [old, 'unrelated-cache'],
+      match: async (url, { cacheName }) => (url === scope && cacheName === old ? cached : undefined)
+    },
+    fetch: async (url) => {
+      requests.push(url);
+      throw new Error('Unreachable');
+    },
+    AbortSignal
+  });
+  const dispatch = (type, event) =>
+    new Promise((resolve) => {
+      handlers[type]({ ...event, waitUntil: resolve, respondWith: resolve });
+    });
+  await dispatch('install');
+  await dispatch('activate');
+  let reply;
+  await dispatch('message', {
+    data: 'save-guide',
+    ports: [
+      {
+        postMessage: (value) => {
+          reply = value;
+        }
+      }
+    ]
+  });
+  assert.equal(reply, 'current');
+  for (const query of ['?installed=1&lang=pl', 'index.html?lang=en', '?v=latest']) {
+    const request = { method: 'GET', mode: 'navigate', url: scope + query };
+    assert.equal(await dispatch('fetch', { request }), cached);
+  }
+  assert.deepEqual(requests, [], 'A saved launch must not try the network');
+}
 const bundle = html.toString();
 assert(!bundle.includes('__GUIDE_VERSION__'));
 assert(!/<script[^>]+src=|<link[^>]+rel="stylesheet"/.test(bundle));
@@ -173,7 +230,7 @@ const earlyPage = bundle.slice(0, moduleStart);
 assert(earlyPage.includes('id="load-steps"') && earlyPage.includes('id="load-retry"'));
 assert(earlyPage.includes(readFileSync('public/startup.js', 'utf8')));
 const build = earlyPage.match(/name="guide-version" content="([a-f0-9]{16})"/)?.[1];
-assert(build && sw.includes(build), 'The screenshot build identifier must match the offline worker');
+assert.equal(edition.version, build, 'The screenshot build identifier must match the offline edition');
 for (const id of ['load-report', 'report-error', 'report-device', 'report-operation', 'load-continue']) {
   assert(earlyPage.includes('id="' + id + '"'), 'Missing startup diagnostic ' + id);
 }

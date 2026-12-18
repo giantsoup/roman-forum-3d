@@ -29,6 +29,10 @@ Open the [English diagnostic view](https://giantsoup.github.io/roman-forum-3d/?l
 
 ## Before going offline
 
+Once **Ready offline** appears, normal launches in that same browser or Home Screen app use the verified local copy immediately, including on weak 5G. The browser may check the small service worker script in the background. The guide does not check for new editions on launch or when the connection returns.
+
+To replace a saved edition, open the menu and choose **Update guide** or **Aktualizuj przewodnik** on Wi-Fi, then confirm the download. Older editions can use the [English update page](https://giantsoup.github.io/roman-forum-3d/update.html?lang=en) or the [Polish update page](https://giantsoup.github.io/roman-forum-3d/update.html?lang=pl) in the same browser. If the new download fails verification, the old guide remains available.
+
 ### iPhone and iPad
 
 1. Open the [English setup](https://giantsoup.github.io/roman-forum-3d/?lang=en&setup=1) or [Polish setup](https://giantsoup.github.io/roman-forum-3d/?lang=pl&setup=1) in Safari while online. If you already have the [ZIP](https://giantsoup.github.io/roman-forum-3d/roman-forum.zip), open **START-HERE.pdf** after extraction. The PDF includes both links and a short address to type if the file viewer blocks links.
@@ -45,7 +49,7 @@ Extract the ZIP and open **roman-forum-walkthrough.html** in a browser with WebG
 
 Run `npm ci` and `npm run dev` for local development. With the zip and unzip commands installed, run `npm run build` and `npm test` to package the standalone guide and check both languages, viewpoints and release files.
 
-Deploy the contents of `dist` together. The production service worker caches the full HTML only after verifying its SHA-256 checksum. Local files run without a service worker. Optional URL parameters are `lang=en|pl`, `stop=1…15`, `angle=2`, `era=now|blend|ancient` and `light=sunset`.
+Deploy the contents of `dist` together, including `guide.json` and `update.html`. The production service worker caches the full HTML only after verifying its SHA-256 checksum. Local files run without a service worker. Optional URL parameters are `lang=en|pl`, `stop=1…15`, `angle=2`, `era=now|blend|ancient` and `light=sunset`.
 
 ### Updating the narration
 

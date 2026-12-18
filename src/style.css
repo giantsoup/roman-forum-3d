@@ -1043,6 +1043,12 @@ body {
   font-size: 12px;
   line-height: 1.35;
 }
+#update-guide:not([hidden]) {
+  display: inline-block;
+  padding: 10px 0 3px;
+  font-weight: 700;
+  color: var(--terracotta-dark);
+}
 #save-copy {
   float: right;
   font-weight: 700;
