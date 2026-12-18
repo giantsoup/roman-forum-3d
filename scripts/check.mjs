@@ -324,15 +324,18 @@ for (const lang of ['en', 'pl']) {
     }
     const digest = createHash('sha256').update(scriptFor(id, lang).join('\n')).digest('hex');
     assert.equal(tracks[id].script, digest, `Regenerate the ${lang} narration for stop ${id}`);
-    const clip = readFileSync(`src/audio/${lang}/${id}.mp3`);
-    // 40 kbps mono, with room for the MP3 headers and frame padding.
-    assert(seconds > 10 && clip.length < 1500000 && Math.abs(clip.length - seconds * 5000) < 2500);
+    const clip = readFileSync(`src/audio/${lang}/${id}.m4a`);
+    // Mono HE-AAC VBR (~22–25 kbps), much smaller than 40 kbps MP3 while preserving voice clarity.
+    assert(seconds > 10 && clip.length > seconds * 2200 && clip.length < seconds * 3600);
     if (starts) {
       for (const offset of [starts.facts, starts.visit]) {
         assert(bundle.includes(String(offset)), `Missing chapter time for ${lang} stop ${id}`);
       }
     }
-    assert(bundle.includes(clip.toString('base64')), `Missing embedded recording for ${lang} stop ${id}`);
+    assert(
+      bundle.includes('data:audio/mp4;base64,' + clip.toString('base64')),
+      `Missing embedded recording for ${lang} stop ${id}`
+    );
   }
   const url = 'https://giantsoup.github.io/roman-forum-3d/?lang=' + lang + '&setup=1';
   assert(pdf.includes('/URI (' + url + ')'));

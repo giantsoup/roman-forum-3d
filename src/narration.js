@@ -4,7 +4,7 @@ import polish from './audio/pl/tracks.json';
 
 const tracks = { en: english, pl: polish };
 // Vite embeds these files in the standalone HTML. Only decode the selected track.
-const clips = import.meta.glob('./audio/*/*.mp3', { eager: true, query: '?url', import: 'default' });
+const clips = import.meta.glob('./audio/*/*.m4a', { eager: true, query: '?url', import: 'default' });
 const labels = {
   en: {
     chapters: 'Play from a chapter',
@@ -97,7 +97,7 @@ function reset() {
 }
 
 export function setNarration(lang, id, name) {
-  const key = `./audio/${lang}/${id}.mp3`;
+  const key = `./audio/${lang}/${id}.m4a`;
   if (track === key) return;
   track = key;
   text = labels[lang];

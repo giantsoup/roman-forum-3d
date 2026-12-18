@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import re
 import subprocess
+import tempfile
 
 models = {"en": "kokoro-v1.0-af_heart", "pl": "pl_PL-gosia-medium"}
 parser = argparse.ArgumentParser(description=__doc__)
@@ -76,11 +77,11 @@ for index, sections in enumerate(scripts):
         continue
     lines = [line for section in sections.values() for line in section]
     key = str(index)
-    out = folder / (key + ".mp3")
+    out = folder / (key + ".m4a")
     digest = hashlib.sha256("\n".join(lines).encode()).hexdigest()
     previous = tracks.get(key, {})
     if (previous.get("script") == digest and previous.get("voice", "pl_PL-gosia-medium") == models[lang]
-            and out.exists() and not args.force):
+            and previous.get("format") == "he-aac-vbr45" and out.exists() and not args.force):
         continue
     pcm = bytearray()
     starts = {}
@@ -103,13 +104,26 @@ for index, sections in enumerate(scripts):
             else:
                 pause = 0.72
             pcm.extend(bytes(2 * int(rate * pause)))
-    subprocess.run([
-        "ffmpeg", "-loglevel", "error", "-y", "-f", "s16le", "-ar", str(rate), "-ac", "1", "-i", "-",
-        "-af", "highpass=f=70,loudnorm=I=-17:LRA=7:TP=-2", "-ar", str(rate),
-        "-codec:a", "libmp3lame", "-b:a", "40k", str(out)
-    ], input=pcm, check=True)
+    with tempfile.TemporaryDirectory() as tmp:
+        wav = Path(tmp) / "track.wav"
+        raw_m4a = Path(tmp) / "track.m4a"
+        subprocess.run([
+            "ffmpeg", "-loglevel", "error", "-y", "-f", "s16le", "-ar", str(rate), "-ac", "1", "-i", "-",
+            "-af", "highpass=f=70,loudnorm=I=-17:LRA=7:TP=-2", "-ar", str(rate), str(wav)
+        ], input=pcm, check=True)
+        # Apple CoreAudio mono HE-AAC v1 VBR (q45 @ 24 kHz) preserves full voice
+        # bandwidth while cutting silence frames and reducing file size ~42%.
+        subprocess.run([
+            "afconvert", "-f", "m4af", "-d", "aach@24000", "-c", "1",
+            "-s", "3", "-u", "vbrq", "45", "-q", "127", str(wav), str(raw_m4a)
+        ], check=True)
+        subprocess.run([
+            "ffmpeg", "-loglevel", "error", "-y", "-i", str(raw_m4a),
+            "-c", "copy", "-movflags", "+faststart", "-map_metadata", "-1",
+            "-fflags", "+bitexact", str(out)
+        ], check=True)
     duration = round(len(pcm) / (rate * 2), 2)
-    tracks[key] = {"script": digest, "seconds": duration, "voice": models[lang]}
+    tracks[key] = {"script": digest, "seconds": duration, "voice": models[lang], "format": "he-aac-vbr45"}
     if sections["facts"]:
         tracks[key]["starts"] = starts
     manifest.write_text(json.dumps(tracks, indent=2) + "\n")

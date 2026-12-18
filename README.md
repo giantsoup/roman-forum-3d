@@ -69,7 +69,7 @@ Deploy the contents of `dist` together, including `guide.json` and `update.html`
 
 ### Updating the narration
 
-The 32 mono MP3 files are included in the repository. Building or playing the guide needs no speech service. To re-record a language, use Python 3.12 and FFmpeg with libmp3lame. Keep the model files outside the repository.
+The 32 mono HE-AAC (`.m4a`) files are included in the repository. Building or playing the guide needs no speech service. To re-record a language, use Python 3.12, macOS `afconvert` and FFmpeg. Keep the model files outside the repository.
 
 - English uses the American female voice `af_heart` from Kokoro. Install `kokoro-onnx==0.6.1` and download [model.onnx](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/blob/main/onnx/model.onnx) and [voices-v1.0.bin](https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0) to the same folder. Each paragraph is synthesized together to preserve natural phrasing.
 - Polish uses Piper [Gosia](https://huggingface.co/rhasspy/piper-voices/tree/main/pl/pl_PL/gosia/medium). Install `piper-tts==1.9.2` and save both the ONNX model and its matching JSON configuration in the model folder.
@@ -83,4 +83,4 @@ npm run build
 npm test
 ```
 
-Chapter times come from the recorded samples in each language. The recorder skips unchanged scripts. Use `--stop 5` to limit recording to a stop and `--cache /tmp/forum-audio` to reuse unchanged paragraphs between edits. Use `--force` to regenerate every track for a language. Commit the changed MP3s and track manifests together.
+Chapter times come from the recorded samples in each language. The recorder skips unchanged scripts. Use `--stop 5` to limit recording to a stop and `--cache /tmp/forum-audio` to reuse unchanged paragraphs between edits. Use `--force` to regenerate every track for a language. Commit the changed M4A recordings and track manifests together.
