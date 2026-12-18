@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
+import * as THREE from 'three';
+import { createPinVisibility } from '../src/scene/pinVisibility.js';
 import { createRoutePath } from '../src/scene/routePath.js';
 import { STOPS } from '../src/data/stops.js';
 import { secondaryView } from '../src/data/views.js';
@@ -19,6 +21,28 @@ for (let i = 0; i < samples.count; i++) {
   const clearance = samples.getY(i) - hill(samples.getX(i), samples.getZ(i));
   assert(clearance > 0 && clearance < 1, 'Route must stay just above the ground');
 }
+
+// A wall and a scaled instance flank a clear sightline. The same index must
+// keep working when a reconstruction is hidden or becomes translucent.
+const era = new THREE.Group();
+const box = new THREE.BoxGeometry();
+const wall = new THREE.Mesh(box);
+era.add(wall);
+const trees = new THREE.InstancedMesh(box, new THREE.MeshBasicMaterial(), 1);
+trees.setMatrixAt(0, new THREE.Matrix4().makeScale(2, 1, 1).setPosition(3, 0, 0));
+const { blocked } = createPinVisibility([era, trees]);
+const sightline = (x, z = -5) => blocked(new THREE.Vector3(x, 0, 5), new THREE.Vector3(x, 0, z));
+assert(sightline(0), 'A solid wall should hide a pin');
+assert(!sightline(0, 2), 'Scenery behind the pin cannot hide it');
+assert(!sightline(1.5), 'A pin in a gap should be visible');
+assert(sightline(3.8), 'Scaled tree instances should hide pins');
+era.visible = false;
+assert(!sightline(0), 'Hidden buildings should not block pins');
+era.visible = true;
+wall.material.depthWrite = false;
+assert(!sightline(0), 'Ghost reconstructions should not block pins');
+wall.material.depthWrite = true;
+assert(sightline(0), 'Restoring the solid building should hide the pin again');
 
 const html = readFileSync('dist/index.html');
 const sw = readFileSync('dist/sw.js', 'utf8');
@@ -59,5 +83,5 @@ for (const [i, stop] of STOPS.entries()) {
   assert(stop.sources.length && stop.sources.every((url) => new URL(url).protocol === 'https:'));
 }
 console.log(
-  'Checked both languages, stop order, 30 camera views, embedded maps, ZIP contents, iPhone launch links, app manifests and offline checksum.'
+  'Checked pin occlusion, both languages, stop order, 30 camera views, embedded maps, ZIP contents, iPhone launch links, app manifests and offline checksum.'
 );

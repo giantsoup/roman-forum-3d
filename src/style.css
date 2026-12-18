@@ -1072,3 +1072,41 @@ body {
     flex-shrink: 0;
   }
 }
+
+/* Keep the route visible between the controls on short landscape screens. */
+@media (min-width: 640px) and (max-height: 520px) {
+  #top-bar,
+  #floating-meta,
+  #story-card {
+    left: max(12px, env(safe-area-inset-left));
+    right: max(12px, env(safe-area-inset-right));
+    margin: 0 auto;
+  }
+  #story-card.collapsed {
+    max-width: 680px;
+    width: auto;
+    flex-direction: row;
+    align-items: center;
+  }
+  #story-card.collapsed .card-handle-zone {
+    flex: 1;
+    min-width: 0;
+    padding: 6px 10px;
+  }
+  #story-card.collapsed .card-header-row {
+    align-items: center;
+  }
+  #story-card.collapsed .card-title {
+    font-size: 16px;
+  }
+  #story-card.collapsed .card-nav {
+    border-top: none;
+    padding: 6px;
+  }
+  .tools button span {
+    display: none;
+  }
+  #era-badge {
+    max-width: 130px;
+  }
+}

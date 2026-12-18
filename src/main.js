@@ -12,6 +12,7 @@ import { STOPS, OVERVIEW_VIEW } from './data/stops.js';
 import { createMaterials } from './scene/materials.js';
 import { createTerrain, getTerrainHeight } from './scene/terrain.js';
 import { createLandmarks } from './scene/landmarks.js';
+import { createPinVisibility } from './scene/pinVisibility.js';
 import { createRoutePath } from './scene/routePath.js';
 
 // =========================================================================
@@ -282,6 +283,7 @@ controls.addEventListener('start', () => {
 // =========================================================================
 // PROJECTED 3D PINS & ORIENTATION LABELS
 // =========================================================================
+const pinVisibility = createPinVisibility([terrain, landmarks.root]);
 const pinRecords = STOPS.map((stop) => {
   const el = document.createElement('button');
   el.type = 'button';
@@ -296,7 +298,7 @@ const pinRecords = STOPS.map((stop) => {
 
   const [x, , z] = stop.pos;
   const worldPos = new THREE.Vector3(x, getTerrainHeight(x, z) + 8.5, z);
-  return { stop, el, worldPos };
+  return { stop, el, worldPos, baseHeight: worldPos.y };
 });
 
 // Subtle orientation tags for iconic non-stop landmarks
@@ -312,38 +314,73 @@ const ORIENTATION_TAGS = [
 });
 
 const projVec = new THREE.Vector3();
+const pinCenter = new THREE.Vector3();
+
+// Prefer the exact anchor, then small displacements on crowded overview maps.
+const pinOffsets = [[0, 0]];
+for (let ring = 1; ring <= 10; ring++) {
+  const radius = 8 * ring;
+  const steps = 8 * ring;
+  for (let i = 0; i < steps; i++) {
+    const a = (2 * Math.PI * i) / steps;
+    pinOffsets.push([Math.round(radius * Math.sin(a)), -Math.round(radius * Math.cos(a))]);
+  }
+}
+
+const pinObstacles = [
+  ...document.querySelectorAll('#top-bar, #era-badge, .tools, #compass-pill, #story-card')
+];
+
+// Layout can change after a language switch or a story card transition.
+const pinLayout = new ResizeObserver(() => {
+  if (routePath.group.visible) scheduleFrame();
+});
+for (const el of pinObstacles) pinLayout.observe(el);
 
 function updateProjectedPins() {
   const w = window.innerWidth;
   const h = window.innerHeight;
-  const topSafe = 121;
-  const bottomSafe = w >= 820 ? h - 20 : h - 185;
-
   const used = [];
-  for (const rec of pinRecords) {
-    projVec.copy(rec.worldPos).project(camera);
-    const inFront = projVec.z >= -1 && projVec.z <= 1;
-    const sx = (projVec.x * 0.5 + 0.5) * w;
-    let sy = (-projVec.y * 0.5 + 0.5) * h;
-    const anchor = sy;
-    for (let attempt = 0; attempt < 6 && used.some(([x, y]) => Math.hypot(x - sx, y - sy) < 31); attempt++) {
-      sy = anchor + (attempt % 2 ? 1 : -1) * (1 + Math.floor(attempt / 2)) * 32;
-    }
-    const visible =
-      !state.activeStopId &&
-      !state.alternate &&
-      inFront &&
-      sx > 18 &&
-      sx < w - 18 &&
-      sy > topSafe &&
-      sy < bottomSafe;
-    rec.el.style.display = visible ? 'inline-flex' : 'none';
-    if (visible) {
+  const obstacles = routePath.group.visible ? pinObstacles.map((el) => el.getBoundingClientRect()) : [];
+
+  function placePin({ worldPos, el, stop, baseHeight }) {
+    worldPos.y = pinVisibility.anchorHeight(stop.id, worldPos.x, worldPos.z, baseHeight);
+    projVec.copy(worldPos).project(camera);
+    if (
+      Math.max(Math.abs(projVec.x), Math.abs(projVec.y), Math.abs(projVec.z)) > 1 ||
+      pinVisibility.blocked(camera.position, worldPos)
+    )
+      return false;
+
+    const ax = (projVec.x * 0.5 + 0.5) * w;
+    const ay = (-projVec.y * 0.5 + 0.5) * h;
+    for (const [dx, dy] of pinOffsets) {
+      const sx = ax + dx,
+        sy = ay + dy;
+      if (sx <= 18 || sx >= w - 18 || sy <= 32 || sy >= h - 10) continue;
+      if (
+        obstacles.some((r) => sx > r.left - 18 && sx < r.right + 18 && sy > r.top - 8 && sy < r.bottom + 32)
+      )
+        continue;
+      if (used.some(([x, y]) => Math.hypot(x - sx, y - sy) < 31)) continue;
+
+      // Check the button center at its anchor depth as well. Offsetting a
+      // button to avoid a collision must never place it over a nearer wall.
+      pinCenter.set((2 * sx) / w - 1, 1 - (2 * (sy - 14)) / h, projVec.z).unproject(camera);
+      if (pinVisibility.blocked(camera.position, pinCenter)) {
+        if (dx === 0 && dy === 0) return false;
+        continue;
+      }
       used.push([sx, sy]);
-      rec.el.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -100%)`;
-      const dist = camera.position.distanceTo(rec.worldPos);
-      rec.el.classList.toggle('distant', dist > 115 && state.activeStopId !== rec.stop.id);
+      el.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -100%)`;
+      el.classList.toggle('distant', camera.position.distanceTo(worldPos) > 115);
+      return true;
     }
+    return false;
+  }
+
+  for (const pin of pinRecords) {
+    pin.el.style.display = routePath.group.visible && placePin(pin) ? 'inline-flex' : 'none';
   }
 
   for (const tag of ORIENTATION_TAGS) {
@@ -352,14 +389,15 @@ function updateProjectedPins() {
     const sx = (projVec.x * 0.5 + 0.5) * w;
     const sy = (-projVec.y * 0.5 + 0.5) * h;
     const visible =
-      !state.activeStopId &&
-      !state.alternate &&
+      routePath.group.visible &&
       !used.some(([x, y]) => Math.abs(x - sx) < 78 && Math.abs(y - sy) < 27) &&
       inFront &&
       sx > 54 &&
       sx < w - 54 &&
-      sy > topSafe &&
-      sy < bottomSafe;
+      sy > 30 &&
+      sy < h - 10 &&
+      !obstacles.some((r) => sx > r.left - 55 && sx < r.right + 55 && sy > r.top - 6 && sy < r.bottom + 28) &&
+      !pinVisibility.blocked(camera.position, tag.pos);
     tag.el.style.display = visible ? 'block' : 'none';
     if (visible) {
       tag.el.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -100%)`;
@@ -762,7 +800,7 @@ function frameView() {
     innerWidth,
     innerHeight,
     0,
-    innerWidth < 820 && !state.clearView ? innerHeight * 0.075 : 0,
+    innerWidth < 820 && innerHeight > 520 && !state.clearView ? innerHeight * 0.075 : 0,
     innerWidth,
     innerHeight
   );
