@@ -17,6 +17,8 @@ The route, positions, elevations and sculptures are schematic. The ancient view 
 
 The five steps cover opening the guide, starting WebGL, decoding the textures, building the landmarks and drawing the first map. If a step takes over 12 seconds, the guide offers a retry while loading continues. If the page reports a graphics issue, try [lighter graphics](https://giantsoup.github.io/roman-forum-3d/?lite=1). This uses a lower rendering resolution and skips shadows and the final effects pass. It still requires WebGL 2 and includes all stops, audio and languages.
 
+Open the [English diagnostic view](https://giantsoup.github.io/roman-forum-3d/?lang=en&diagnose=1) or [Polish diagnostic view](https://giantsoup.github.io/roman-forum-3d/?lang=pl&diagnose=1) to keep the startup report visible. Capture the whole screen before choosing **Open map** or **Try again**. The report includes step timings, the active operation, a short build ID, browser details, WebGL buffer size and any captured error. If the browser reloads the same tab mid-startup, the diagnostic view also tries to show the previous operation from session storage. It sends no report automatically.
+
 ## Before going offline
 
 ### iPhone and iPad

@@ -61,17 +61,106 @@
   byId('open-in-browser').hidden = true;
   byId('load-panel').hidden = false;
 
+  const inspect = url.searchParams.get('diagnose') === '1';
+  const proceed = byId('load-continue');
+  proceed.textContent = pl ? 'Otwórz mapę' : 'Open map';
+  proceed.onclick = reveal;
+  const build = document.querySelector('meta[name="guide-version"]').content;
+  const version = build.startsWith('__') ? 'dev' : build.slice(0, 8);
+  const ua = navigator.userAgent;
+  const ios = ua.match(/(?:CPU (?:iPhone )?OS) ([\d_]+)/);
+  const browser = ua.match(/(CriOS|FxiOS|EdgiOS|Chrome|Firefox)\/([\d.]+)/);
+  const safari = ua.match(/Version\/([\d.]+).*Safari/);
+  const webkit = ua.match(/AppleWebKit\/([\d.]+)/);
+  const engine = browser
+    ? browser[1] + ' ' + browser[2].split('.')[0]
+    : safari
+      ? 'Safari ' + safari[1]
+      : webkit
+        ? 'WebKit ' + webkit[1]
+        : 'Browser';
+  const source =
+    location.protocol === 'file:'
+      ? 'file'
+      : navigator.standalone || matchMedia('(display-mode: standalone)').matches
+        ? 'PWA'
+        : 'web';
+  byId('report-title').textContent = pl ? 'Diagnostyka' : 'Diagnostics';
+  const storageKey = 'forum:lastStartup';
+  // Keep only an operation code in this tab. A reload can follow a browser crash.
+  if (inspect) {
+    try {
+      const previous = sessionStorage.getItem(storageKey);
+      if (previous && /^[A-Z0-9_]+$/.test(previous)) {
+        byId('report-last').textContent = (pl ? 'Poprzednia próba · ' : 'Previous attempt · ') + previous;
+      }
+    } catch {}
+  }
+  function remember(code) {
+    if (!inspect) return;
+    try {
+      if (code) sessionStorage.setItem(storageKey, code);
+      else sessionStorage.removeItem(storageKey);
+    } catch {}
+  }
+
+  const operations = {
+    GUIDE: ['Receiving the HTML and embedded assets', 'Pobieranie HTML i zasobów przewodnika'],
+    MODULE: ['HTML received. Starting JavaScript', 'Odebrano HTML. Uruchamianie JavaScriptu'],
+    WEBGL2: ['Create WebGL 2 context and canvas', 'Tworzenie kontekstu WebGL 2 i płótna'],
+    WEBP: ['Decode embedded WebP images', 'Dekodowanie obrazów WebP'],
+    TERRAIN: ['Create terrain and materials', 'Tworzenie terenu i materiałów'],
+    MONUMENTS: ['Create both eras of the 3D model', 'Tworzenie modeli 3D obu epok'],
+    BATCH: ['Combine geometry and build route', 'Łączenie geometrii i budowanie trasy'],
+    PINS: ['Index geometry for pin visibility', 'Indeksowanie geometrii dla znaczników'],
+    UI: ['Prepare controls and camera', 'Przygotowanie przycisków i kamery'],
+    DRAW: ['Compile shaders and draw first frame', 'Kompilacja shaderów i rysowanie klatki'],
+    PIXELS: ['Read back the WebGL frame', 'Odczyt klatki WebGL'],
+    FRAME_OK: ['Non-black pixel read from WebGL', 'Odczytano nieczarny piksel z WebGL']
+  };
+  const first = ['GUIDE', 'WEBGL2', 'WEBP', 'TERRAIN', 'UI'];
   let current = 0;
-  let timer;
   let status = 'loading';
+  let failure;
+  let started;
+  let ticker;
+  let timer;
+  function updateClock() {
+    const now = performance.now();
+    rows[current].dataset.time = ((now - started) / 1000).toFixed(1) + ' s';
+    byId('report-time').textContent = (pl ? 'Razem ' : 'Total ') + (now / 1000).toFixed(1) + ' s';
+    byId('report-device').textContent = [
+      ios && 'iOS ' + ios[1].replaceAll('_', '.'),
+      engine,
+      innerWidth + '×' + innerHeight + ' @' + devicePixelRatio.toFixed(1)
+    ]
+      .filter(Boolean)
+      .join(' · ');
+    byId('report-build').textContent = [
+      version,
+      source,
+      lite ? 'lite' : 'full',
+      navigator.onLine ? 'online' : 'offline',
+      document.readyState
+    ].join(' · ');
+  }
+  function mark(code) {
+    if (status !== 'loading') return;
+    byId('report-operation').textContent = code + ' · ' + operations[code][pl ? 1 : 0];
+    remember(code);
+    updateClock();
+  }
   function show(step) {
-    clearTimeout(timer);
+    if (step !== 0) updateClock();
     current = step;
+    started = step === 0 ? 0 : performance.now();
     label.textContent =
       (pl ? 'Krok ' : 'Step ') + (step + 1) + (pl ? ' z ' : ' of ') + rows.length + ' · ' + stages[step];
     rows.forEach((row, i) => (row.className = i < step ? 'done' : i === step ? 'current' : ''));
     actions.hidden = true;
-    hint.textContent = lite ? (pl ? 'Uproszczona grafika' : 'Lighter graphics') : '';
+    hint.textContent = '';
+    mark(first[step]);
+    clearTimeout(timer);
     timer = setTimeout(() => {
       hint.textContent =
         step === 0
@@ -82,45 +171,120 @@
       actions.hidden = false;
     }, 12000);
   }
-  function fail(reason) {
-    if (status === 'failed' || (status === 'ready' && reason !== 'lost')) return;
-    status = 'failed';
+  function stopClock() {
+    clearInterval(ticker);
     clearTimeout(timer);
+    updateClock();
+  }
+  // Never include a query string, file path, inline asset or stack in the screenshot.
+  function concise(message) {
+    return String(message || '')
+      .slice(0, 512)
+      .replace(/(?:[a-z]+:|\/)[/]{1,2}\S+|(?:data|blob):\S+|\?\S+|\/Users\/\S+/gi, '…')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 120);
+  }
+  function fail(code, detail) {
+    if (status === 'failed' || (status !== 'loading' && code !== 'CONTEXT_LOST')) return;
+    failure = code;
+    status = 'failed';
+    stopClock();
+    remember(code);
     document.body.classList.remove('ready');
     document.body.classList.add('failed');
     byId('app')?.setAttribute('inert', '');
     label.textContent =
       (pl ? 'Błąd na etapie ' : 'Stopped at step ') + (current + 1) + ' · ' + stages[current];
+    byId('report-error').textContent = [code, concise(detail)].filter(Boolean).join(' · ');
     hint.textContent =
-      reason === 'lost'
+      code === 'CONTEXT_LOST'
         ? pl
-          ? 'Przeglądarka przerwała wyświetlanie grafiki 3D. Poczekaj chwilę lub spróbuj ponownie.'
-          : 'The browser lost its 3D graphics connection. Wait for it to recover or try again.'
+          ? 'Przeglądarka utraciła kontekst WebGL. Poczekaj na przywrócenie lub spróbuj ponownie.'
+          : 'The browser lost its WebGL context. Wait for recovery or try again.'
         : hints[current];
     actions.hidden = false;
+    proceed.hidden = true;
+    retry.hidden = false;
+    lighter.hidden = lite;
   }
-  window.addEventListener('error', () => fail());
-  window.addEventListener('unhandledrejection', () => fail());
+  function reveal() {
+    status = 'ready';
+    document.body.classList.remove('failed');
+    document.body.classList.add('ready');
+    byId('app').removeAttribute('inert');
+  }
+  window.addEventListener('error', (event) => {
+    const point = event.lineno ? 'L' + event.lineno + ' C' + event.colno + ' · ' : '';
+    const message = event.message || event.error?.name || 'Error';
+    fail(current === 1 && /WebGL context/i.test(message) ? 'GL_CREATE' : 'JS_ERROR', point + message);
+  });
+  window.addEventListener('unhandledrejection', ({ reason }) => {
+    fail('JS_PROMISE', reason instanceof Error ? reason.name + ' · ' + reason.message : reason);
+  });
+  document.addEventListener('readystatechange', () => {
+    if (
+      document.readyState === 'interactive' &&
+      current === 0 &&
+      document.querySelector('script[type="module"]')
+    ) {
+      mark('MODULE');
+    }
+  });
   show(0);
+  ticker = setInterval(updateClock, 500);
+  async function paint() {
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  }
   window.guideBoot = {
     lang,
     lite,
     fail,
+    mark,
     async stage(step) {
       if (status !== 'loading') return;
       show(step);
-      // Give Safari a paint before the next synchronous chunk of 3D work.
-      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      await paint();
     },
-    textures(count, total) {
+    async checkpoint(code) {
+      mark(code);
+      await paint();
+    },
+    graphics(gl) {
+      byId('report-graphics').textContent =
+        'WebGL 2 · ' +
+        gl.drawingBufferWidth +
+        '×' +
+        gl.drawingBufferHeight +
+        ' · MAX_TEX ' +
+        gl.getParameter(gl.MAX_TEXTURE_SIZE);
+    },
+    textures(count, total, pending) {
+      if (status !== 'loading') return;
       rows[2].textContent = stages[2] + ' · ' + count + '/' + total;
+      if (pending.length && pending.length <= 3)
+        byId('report-operation').textContent =
+          'WEBP · ' + (pl ? 'Pozostało ' : 'Waiting for ') + pending.join(', ');
     },
     finish() {
-      clearTimeout(timer);
-      status = 'ready';
+      if (status === 'failed' && failure !== 'CONTEXT_LOST') return;
+      if (failure === 'CONTEXT_LOST') {
+        byId('report-error').textContent = pl ? 'Przywrócono WebGL' : 'WebGL context restored';
+        failure = null;
+      }
+      status = 'loading';
+      mark('FRAME_OK');
+      remember(null);
+      stopClock();
+      if (!inspect) return reveal();
+      status = 'report';
       document.body.classList.remove('failed');
-      document.body.classList.add('ready');
-      byId('app').removeAttribute('inert');
+      label.textContent = pl ? 'Mapa 3D jest gotowa' : '3D map ready';
+      rows.forEach((row) => (row.className = 'done'));
+      hint.textContent = pl ? 'Zrób zrzut ekranu lub otwórz mapę.' : 'Take a screenshot or open the map.';
+      actions.hidden = false;
+      proceed.hidden = false;
+      retry.hidden = lighter.hidden = true;
     }
   };
 })();

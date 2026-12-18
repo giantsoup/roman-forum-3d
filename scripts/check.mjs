@@ -68,6 +68,11 @@ assert(moduleStart > 0);
 const earlyPage = bundle.slice(0, moduleStart);
 assert(earlyPage.includes('id="load-steps"') && earlyPage.includes('id="load-retry"'));
 assert(earlyPage.includes(readFileSync('public/startup.js', 'utf8')));
+const build = earlyPage.match(/name="guide-version" content="([a-f0-9]{16})"/)?.[1];
+assert(build && sw.includes(build), 'The screenshot build identifier must match the offline worker');
+for (const id of ['load-report', 'report-error', 'report-device', 'report-operation', 'load-continue']) {
+  assert(earlyPage.includes('id="' + id + '"'), 'Missing startup diagnostic ' + id);
+}
 assert(!earlyPage.includes('data:audio/') && !earlyPage.includes('data:image/webp'));
 
 for (const lang of ['en', 'pl']) {

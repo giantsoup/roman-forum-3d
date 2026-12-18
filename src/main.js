@@ -102,9 +102,9 @@ const btnDrawerLang = document.getElementById('btn-drawer-lang');
 // THREE.JS SCENE SETUP (SUNLIT MEDITERRANEAN SKY & MOBILE PERFORMANCE)
 // =========================================================================
 await boot.stage(1);
-canvas.addEventListener('webglcontextcreationerror', () => boot.fail());
-canvas.addEventListener('webglcontextlost', () => {
-  boot.fail('lost');
+canvas.addEventListener('webglcontextcreationerror', (event) => boot.fail('GL_CREATE', event.statusMessage));
+canvas.addEventListener('webglcontextlost', (event) => {
+  boot.fail('CONTEXT_LOST', event.statusMessage);
   checkFrame = true;
 });
 let checkFrame = true;
@@ -122,6 +122,12 @@ function setResolution() {
 }
 setResolution();
 renderer.setSize(window.innerWidth, window.innerHeight);
+boot.graphics(renderer.getContext());
+renderer.debug.onShaderError = (gl, program, vertex, fragment) => {
+  const shaderError =
+    gl.getShaderInfoLog(fragment) || gl.getShaderInfoLog(vertex) || gl.getProgramInfoLog(program);
+  boot.fail('GL_SHADER', shaderError);
+};
 renderer.shadowMap.enabled = !boot.lite;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.shadowMap.autoUpdate = false;
@@ -130,7 +136,12 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.18;
 
 await boot.stage(2);
-await loadTextures(boot.textures);
+try {
+  await loadTextures(boot.textures);
+} catch (error) {
+  boot.fail('WEBP_DECODE', error.message);
+  throw error;
+}
 await boot.stage(3);
 const scene = new THREE.Scene();
 const lighting = createLighting(scene, renderer);
@@ -231,7 +242,9 @@ const mats = createMaterials();
 const terrain = createTerrain(mats);
 scene.add(terrain);
 
+await boot.checkpoint('MONUMENTS');
 const landmarks = createLandmarks(mats);
+await boot.checkpoint('BATCH');
 batchLandmarks(landmarks);
 scene.add(landmarks.root);
 
@@ -273,6 +286,7 @@ controls.addEventListener('start', () => {
 // =========================================================================
 // PROJECTED 3D PINS & ORIENTATION LABELS
 // =========================================================================
+await boot.checkpoint('PINS');
 const pinVisibility = createPinVisibility([terrain, landmarks.root]);
 const pinRecords = STOPS.map((stop) => {
   const el = document.createElement('button');
@@ -869,7 +883,11 @@ function animate() {
   updateCompass();
   if (checkFrame) {
     const gl = renderer.getContext();
-    if (gl.isContextLost()) return;
+    if (gl.isContextLost()) {
+      boot.fail('CONTEXT_LOST');
+      return;
+    }
+    boot.mark('PIXELS');
     // Only sample during startup or restoration. A successful render call
     // can still leave the whole drawing buffer black on a failing GPU.
     const pixel = new Uint8Array(4);
@@ -889,9 +907,12 @@ function animate() {
         return;
       }
     }
-    boot.fail();
+    const error = gl.getError();
+    if (error === gl.NO_ERROR) boot.fail('BLACK_FRAME', '3 × RGB(0, 0, 0)');
+    else boot.fail('GL_ERROR', 'gl.getError() = 0x' + error.toString(16));
   }
 }
 
+await boot.checkpoint('DRAW');
 ready = true;
 scheduleFrame();

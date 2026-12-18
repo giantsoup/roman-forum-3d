@@ -7,18 +7,22 @@ export const maps = {};
 export async function loadTextures(progress) {
   const loader = new THREE.TextureLoader();
   const files = Object.entries(images);
-  let loaded = 0;
-  progress(loaded, files.length);
+  const pending = new Set(files.map(([path]) => path.split('/').pop()));
+  progress(0, files.length, [...pending]);
   await Promise.all(
     files.map(async ([path, uri]) => {
-      const name = path.split('/').pop().replace('.webp', '');
-      const texture = await loader.loadAsync(uri);
+      const file = path.split('/').pop();
+      const name = file.replace('.webp', '');
+      const texture = await loader.loadAsync(uri).catch(() => {
+        throw new Error(file);
+      });
       texture.name = name;
       texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
       texture.anisotropy = name === 'sky' ? 1 : 4;
       if (!name.endsWith('-n')) texture.colorSpace = THREE.SRGBColorSpace;
       maps[name] = texture;
-      progress(++loaded, files.length);
+      pending.delete(file);
+      progress(files.length - pending.size, files.length, [...pending]);
     })
   );
 }

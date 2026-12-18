@@ -1309,3 +1309,93 @@ body {
     display: none;
   }
 }
+
+/* Keep the entire startup report in one phone screenshot. */
+#load-steps li[data-time]::after {
+  content: attr(data-time);
+  flex: none;
+  margin-left: auto;
+  font: 11px ui-monospace, Menlo, monospace;
+}
+#load-report {
+  background: #30130fc4;
+  border: 1px solid #f8e6c354;
+  border-radius: 12px;
+  padding: 10px 12px;
+  color: #fff3db;
+  font:
+    12px/1.45 ui-monospace,
+    Menlo,
+    monospace;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.report-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px;
+  margin-bottom: 5px;
+  color: #f7cc8c;
+}
+#report-title {
+  font: 700 14px var(--font-sans);
+}
+#report-operation,
+#report-error:not(:empty) {
+  font-weight: 650;
+  margin-bottom: 4px;
+}
+#report-error:not(:empty) {
+  color: #ffb59f;
+}
+#report-last:not(:empty) {
+  color: #f7cc8c;
+}
+#report-build {
+  font-size: 11px;
+}
+#loading .load-inner {
+  min-width: 0;
+}
+@media (max-height: 760px) {
+  #loading .load-inner svg {
+    display: none;
+  }
+  #loading strong {
+    margin: 0 auto 8px;
+    font-size: 24px;
+  }
+  #load-steps {
+    margin: 9px 0;
+    padding: 6px 12px;
+  }
+  #load-steps li {
+    min-height: 28px;
+  }
+  #load-label,
+  #load-hint {
+    margin: 8px 0;
+  }
+  #load-actions > * {
+    padding: 11px 9px;
+  }
+}
+@media (max-height: 550px) {
+  #loading strong,
+  #load-steps {
+    display: none;
+  }
+  #loading {
+    padding-block: 6px;
+  }
+  #load-report {
+    font-size: 11px;
+    padding: 6px 10px;
+  }
+  #load-label,
+  #load-hint {
+    font-size: 13px;
+    margin: 5px 0;
+  }
+}

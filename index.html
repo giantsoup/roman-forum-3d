@@ -10,6 +10,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Forum 3D" />
+    <meta name="guide-version" content="__GUIDE_VERSION__" />
     <title>Roman Forum &amp; Palatine Hill — 3D Walkthrough</title>
   </head>
   <body>
@@ -22,8 +23,21 @@
         <div id="load-panel" hidden>
           <p id="load-label" role="status"></p>
           <ol id="load-steps"></ol>
+          <section id="load-report" aria-labelledby="report-title">
+            <div class="report-head">
+              <b id="report-title"></b>
+              <span id="report-time"></span>
+            </div>
+            <div id="report-operation"></div>
+            <div id="report-error"></div>
+            <div id="report-graphics"></div>
+            <div id="report-device"></div>
+            <div id="report-build"></div>
+            <div id="report-last"></div>
+          </section>
           <p id="load-hint" role="status"></p>
           <div id="load-actions" hidden>
+            <button type="button" id="load-continue" hidden></button>
             <button type="button" id="load-retry"></button>
             <a id="load-lite"></a>
           </div>
