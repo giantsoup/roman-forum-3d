@@ -1,0 +1,698 @@
+import './style.css';
+import * as THREE from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { UI_TEXT } from './data/i18n.js';
+import { STOPS, OVERVIEW_VIEW } from './data/stops.js';
+import { createMaterials } from './scene/materials.js';
+import { createTerrain, getTerrainHeight } from './scene/terrain.js';
+import { createLandmarks } from './scene/landmarks.js';
+import { createRoutePath } from './scene/routePath.js';
+
+// =========================================================================
+// STATE & PERSISTENCE
+// =========================================================================
+const STORAGE_KEYS = {
+  lang: 'roman_forum_lang_v1',
+  visited: 'roman_forum_visited_v1'
+};
+
+function detectInitialLang() {
+  const params = new URLSearchParams(window.location.search);
+  const q = params.get('lang')?.toLowerCase();
+  if (q === 'pl' || q === 'en') return q;
+  try {
+    const saved = localStorage.getItem(STORAGE_KEYS.lang);
+    if (saved === 'pl' || saved === 'en') return saved;
+  } catch (_) {}
+  const nav = (navigator.language || '').toLowerCase();
+  return nav.startsWith('pl') ? 'pl' : 'en';
+}
+
+function loadVisited() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.visited);
+    if (raw) return new Set(JSON.parse(raw));
+  } catch (_) {}
+  return new Set();
+}
+
+function saveVisited(set) {
+  try {
+    localStorage.setItem(STORAGE_KEYS.visited, JSON.stringify([...set]));
+  } catch (_) {}
+}
+
+const state = {
+  lang: detectInitialLang(),
+  activeStopId: null, // null = Overview, 1..15 = active stop
+  eraMode: 'now',     // 'now' | 'blend' | 'ancient'
+  eraTarget: 0.0,
+  eraCurrent: 0.0,
+  cardExpanded: false,
+  drawerOpen: false,
+  visited: loadVisited()
+};
+
+// =========================================================================
+// DOM ELEMENTS
+// =========================================================================
+const canvas = document.getElementById('scene-canvas');
+const pinsLayer = document.getElementById('pins-layer');
+const btnDrawer = document.getElementById('btn-drawer');
+const stopCounterEl = document.getElementById('stop-counter');
+const eraButtons = [...document.querySelectorAll('.era-btn')];
+const btnLang = document.getElementById('btn-lang');
+const btnOverview = document.getElementById('btn-overview');
+const eraBadgeEl = document.getElementById('era-badge');
+const compassPill = document.getElementById('compass-pill');
+const compassArrow = document.getElementById('compass-arrow');
+const compassLabel = document.getElementById('compass-label');
+
+const storyCard = document.getElementById('story-card');
+const cardHandleZone = document.getElementById('card-handle-zone');
+const cardStopBadge = document.getElementById('card-stop-badge');
+const cardZoneLabel = document.getElementById('card-zone-label');
+const cardTimeLabel = document.getElementById('card-time-label');
+const cardTitle = document.getElementById('card-title');
+const cardSubtitle = document.getElementById('card-subtitle');
+const cardStory = document.getElementById('card-story');
+const cardLook = document.getElementById('card-look');
+const cardTip = document.getElementById('card-tip');
+const labelLookClosely = document.getElementById('label-look-closely');
+const labelOnsiteTip = document.getElementById('label-onsite-tip');
+const btnExpand = document.getElementById('btn-expand');
+const btnPrev = document.getElementById('btn-prev');
+const btnToggleDetails = document.getElementById('btn-toggle-details');
+const btnNext = document.getElementById('btn-next');
+
+const drawerBackdrop = document.getElementById('drawer-backdrop');
+const routeDrawer = document.getElementById('route-drawer');
+const drawerTitle = document.getElementById('drawer-title');
+const drawerSubtitle = document.getElementById('drawer-subtitle');
+const drawerList = document.getElementById('drawer-list');
+const drawerHint = document.getElementById('drawer-hint');
+const btnCloseDrawer = document.getElementById('btn-close-drawer');
+const btnDrawerOverview = document.getElementById('btn-drawer-overview');
+const btnDrawerLang = document.getElementById('btn-drawer-lang');
+
+// =========================================================================
+// THREE.JS SCENE SETUP (SUNLIT MEDITERRANEAN SKY & MOBILE PERFORMANCE)
+// =========================================================================
+const renderer = new THREE.WebGLRenderer({
+  canvas,
+  antialias: true,
+  powerPreference: 'high-performance'
+});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.06;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xcce0f0);
+scene.fog = new THREE.FogExp2(0xd8e2ea, 0.0028);
+
+// Warm Italian afternoon sky dome
+{
+  const skyGeo = new THREE.SphereGeometry(420, 20, 14);
+  const skyMat = new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    depthWrite: false,
+    uniforms: {
+      topColor: { value: new THREE.Color(0x6da4d8) },
+      horizonColor: { value: new THREE.Color(0xf2e4cc) }
+    },
+    vertexShader: `
+      varying vec3 vWorldPos;
+      void main() {
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorldPos = wp.xyz;
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 topColor;
+      uniform vec3 horizonColor;
+      varying vec3 vWorldPos;
+      void main() {
+        float h = normalize(vWorldPos).y;
+        float t = pow(max(h, 0.0), 0.55);
+        gl_FragColor = vec4(mix(horizonColor, topColor, t), 1.0);
+      }
+    `
+  });
+  scene.add(new THREE.Mesh(skyGeo, skyMat));
+}
+
+function getResponsiveFov() {
+  const aspect = window.innerWidth / Math.max(1, window.innerHeight);
+  return aspect < 0.85 ? 58 : 46;
+}
+
+function adjustCamForViewport(camArr, targetArr) {
+  const aspect = window.innerWidth / Math.max(1, window.innerHeight);
+  if (aspect >= 0.85) return camArr;
+  // Pull back cleanly in portrait so full monuments & ancient roofs stay framed
+  const pull = 1.48;
+  return [
+    targetArr[0] + (camArr[0] - targetArr[0]) * pull,
+    targetArr[1] + (camArr[1] - targetArr[1]) * (pull * 0.92),
+    targetArr[2] + (camArr[2] - targetArr[2]) * pull
+  ];
+}
+
+const camera = new THREE.PerspectiveCamera(
+  getResponsiveFov(),
+  window.innerWidth / window.innerHeight,
+  0.8,
+  900
+);
+camera.position.set(...adjustCamForViewport(OVERVIEW_VIEW.cam, OVERVIEW_VIEW.target));
+
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.maxPolarAngle = Math.PI * 0.465;
+controls.minPolarAngle = 0.16;
+controls.minDistance = 12;
+controls.maxDistance = 240;
+controls.target.set(...OVERVIEW_VIEW.target);
+controls.update();
+
+// Warm sunlit lighting rig
+const hemiLight = new THREE.HemisphereLight(0xfef8ec, 0x9b8668, 0.95);
+scene.add(hemiLight);
+
+const sunLight = new THREE.DirectionalLight(0xfff1d6, 1.65);
+sunLight.position.set(78, 115, 62);
+sunLight.castShadow = true;
+sunLight.shadow.mapSize.set(1024, 1024);
+sunLight.shadow.camera.near = 20;
+sunLight.shadow.camera.far = 320;
+const d = 135;
+sunLight.shadow.camera.left = -d;
+sunLight.shadow.camera.right = d;
+sunLight.shadow.camera.top = d;
+sunLight.shadow.camera.bottom = -d;
+sunLight.shadow.bias = -0.0006;
+scene.add(sunLight);
+
+const fillLight = new THREE.DirectionalLight(0xc2dcf2, 0.35);
+fillLight.position.set(-70, 50, -60);
+scene.add(fillLight);
+
+// Build World
+const mats = createMaterials();
+const terrain = createTerrain(mats);
+scene.add(terrain);
+
+const landmarks = createLandmarks(mats);
+scene.add(landmarks.root);
+
+const routePath = createRoutePath();
+scene.add(routePath.group);
+
+mats.updateEraMaterials(0, landmarks.ancientGroups, landmarks.ruinOnlyGroups);
+
+// =========================================================================
+// CAMERA FLY-THROUGH ANIMATION
+// =========================================================================
+const camAnim = {
+  active: false,
+  startTime: 0,
+  duration: 950,
+  fromPos: new THREE.Vector3(),
+  toPos: new THREE.Vector3(),
+  fromTarget: new THREE.Vector3(),
+  toTarget: new THREE.Vector3()
+};
+
+function flyTo(camArr, targetArr, duration = 950) {
+  const adjustedCam = adjustCamForViewport(camArr, targetArr);
+  camAnim.fromPos.copy(camera.position);
+  camAnim.toPos.set(...adjustedCam);
+  camAnim.fromTarget.copy(controls.target);
+  camAnim.toTarget.set(...targetArr);
+  camAnim.startTime = performance.now();
+  camAnim.duration = duration;
+  camAnim.active = true;
+}
+
+// Cancel fly-through smoothly if user starts orbiting manually
+controls.addEventListener('start', () => {
+  camAnim.active = false;
+});
+
+// =========================================================================
+// PROJECTED 3D PINS & ORIENTATION LABELS
+// =========================================================================
+const pinRecords = STOPS.map((stop) => {
+  const el = document.createElement('button');
+  el.type = 'button';
+  el.className = 'pin-marker';
+  el.textContent = String(stop.id);
+  el.setAttribute('aria-label', `${stop.id}. ${stop[state.lang].title}`);
+  el.addEventListener('click', (e) => {
+    e.stopPropagation();
+    selectStop(stop.id, true);
+  });
+  pinsLayer.appendChild(el);
+
+  const [x, , z] = stop.pos;
+  const worldPos = new THREE.Vector3(x, getTerrainHeight(x, z) + 8.5, z);
+  return { stop, el, worldPos };
+});
+
+// Subtle orientation tags for iconic non-stop landmarks
+const ORIENTATION_TAGS = [
+  { key: 'colosseum', pos: new THREE.Vector3(108, 22, -4) },
+  { key: 'circusMaximus', pos: new THREE.Vector3(10, 6.5, 112) },
+  { key: 'tabularium', pos: new THREE.Vector3(-86, 31, -20) }
+].map((item) => {
+  const el = document.createElement('div');
+  el.className = 'landmark-tag';
+  pinsLayer.appendChild(el);
+  return { ...item, el };
+});
+
+const projVec = new THREE.Vector3();
+
+function updateProjectedPins() {
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  const topSafe = 95;
+  const bottomSafe = state.cardExpanded ? h - 220 : h - 185;
+
+  for (const rec of pinRecords) {
+    projVec.copy(rec.worldPos).project(camera);
+    const inFront = projVec.z >= -1 && projVec.z <= 1;
+    const sx = (projVec.x * 0.5 + 0.5) * w;
+    const sy = (-projVec.y * 0.5 + 0.5) * h;
+
+    const visible = inFront && sx > 18 && sx < w - 18 && sy > topSafe && sy < bottomSafe;
+    rec.el.style.display = visible ? 'inline-flex' : 'none';
+    if (visible) {
+      rec.el.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -100%)`;
+      const dist = camera.position.distanceTo(rec.worldPos);
+      rec.el.classList.toggle('distant', dist > 115 && state.activeStopId !== rec.stop.id);
+    }
+  }
+
+  for (const tag of ORIENTATION_TAGS) {
+    projVec.copy(tag.pos).project(camera);
+    const inFront = projVec.z >= -1 && projVec.z <= 1;
+    const sx = (projVec.x * 0.5 + 0.5) * w;
+    const sy = (-projVec.y * 0.5 + 0.5) * h;
+    const visible = inFront && sx > 34 && sx < w - 34 && sy > topSafe && sy < bottomSafe;
+    tag.el.style.display = visible ? 'block' : 'none';
+    if (visible) {
+      tag.el.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -100%)`;
+    }
+  }
+}
+
+// =========================================================================
+// RAYCAST TAP-ON-MONUMENT SELECTION
+// =========================================================================
+const raycaster = new THREE.Raycaster();
+const pointerNDC = new THREE.Vector2();
+let downX = 0;
+let downY = 0;
+let downTime = 0;
+
+canvas.addEventListener('pointerdown', (e) => {
+  downX = e.clientX;
+  downY = e.clientY;
+  downTime = performance.now();
+});
+
+canvas.addEventListener('pointerup', (e) => {
+  const moved = Math.hypot(e.clientX - downX, e.clientY - downY);
+  const elapsed = performance.now() - downTime;
+  if (moved > 8 || elapsed > 360) return;
+
+  const rect = canvas.getBoundingClientRect();
+  pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(pointerNDC, camera);
+  const hits = raycaster.intersectObjects(landmarks.pickableMeshes, false);
+  if (hits.length > 0) {
+    const stopId = hits[0].object.userData.stopId;
+    if (stopId) {
+      selectStop(stopId, true);
+    }
+  }
+});
+
+// =========================================================================
+// UI RENDERING & ACTIONS
+// =========================================================================
+function t() {
+  return UI_TEXT[state.lang];
+}
+
+function setEra(mode) {
+  state.eraMode = mode;
+  state.eraTarget = mode === 'now' ? 0.0 : mode === 'blend' ? 0.5 : 1.0;
+
+  eraButtons.forEach((btn) => {
+    const active = btn.dataset.era === mode;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-checked', String(active));
+  });
+  updateEraBadge();
+}
+
+function updateEraBadge() {
+  const txt = t();
+  if (state.eraMode === 'now') eraBadgeEl.textContent = txt.eraBadgeNow;
+  else if (state.eraMode === 'blend') eraBadgeEl.textContent = txt.eraBadgeBlend;
+  else eraBadgeEl.textContent = txt.eraBadgeAncient;
+}
+
+function setCardExpanded(expanded) {
+  state.cardExpanded = expanded;
+  storyCard.classList.toggle('collapsed', !expanded);
+  cardHandleZone.setAttribute('aria-expanded', String(expanded));
+  btnToggleDetails.textContent = expanded ? t().detailsLess : t().detailsMore;
+}
+
+function setDrawerOpen(open) {
+  state.drawerOpen = open;
+  routeDrawer.classList.toggle('hidden', !open);
+  drawerBackdrop.classList.toggle('hidden', !open);
+}
+
+function selectStop(stopId, shouldFly = true) {
+  state.activeStopId = stopId;
+  if (stopId != null) {
+    state.visited.add(stopId);
+    saveVisited(state.visited);
+    const stop = STOPS.find((s) => s.id === stopId);
+    routePath.setActiveStop(stop);
+    if (shouldFly && stop) {
+      flyTo(stop.cam, stop.target);
+    }
+  } else {
+    routePath.setActiveStop(null);
+    if (shouldFly) {
+      flyTo(OVERVIEW_VIEW.cam, OVERVIEW_VIEW.target);
+    }
+  }
+
+  // Collapse card on stop switch on small screens so the 3D landmark stays front & center
+  if (window.innerWidth < 820) {
+    setCardExpanded(false);
+  }
+  renderUI();
+}
+
+function setLanguage(lang) {
+  state.lang = lang;
+  document.documentElement.lang = lang;
+  try {
+    localStorage.setItem(STORAGE_KEYS.lang, lang);
+  } catch (_) {}
+  try {
+    const url = new URL(window.location.href);
+    url.searchParams.set('lang', lang);
+    window.history.replaceState({}, '', url.toString());
+  } catch (_) {}
+  renderUI();
+}
+
+function renderDrawer() {
+  const txt = t();
+  drawerTitle.textContent = txt.drawerTitle;
+  drawerSubtitle.textContent = txt.drawerSubtitle;
+  btnDrawerOverview.textContent = txt.drawerOverview;
+  btnDrawerLang.textContent = txt.drawerSwitchLang;
+  drawerHint.textContent = txt.drawerHint;
+
+  const zones = ['palatine', 'viasacra', 'forum'];
+  drawerList.innerHTML = '';
+
+  zones.forEach((zoneKey) => {
+    const heading = document.createElement('div');
+    heading.className = 'drawer-zone-heading';
+    heading.textContent = txt.zones[zoneKey];
+    drawerList.appendChild(heading);
+
+    STOPS.filter((s) => s.zone === zoneKey).forEach((stop) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      const isVisited = state.visited.has(stop.id);
+      const isActive = state.activeStopId === stop.id;
+      btn.className = `drawer-stop-item${isVisited ? ' visited' : ''}${isActive ? ' active' : ''}`;
+
+      const loc = stop[state.lang];
+      btn.innerHTML = `
+        <span class="drawer-num">${stop.id}</span>
+        <span class="drawer-stop-text">
+          <span class="drawer-stop-name">${loc.title}</span>
+          <span class="drawer-stop-sub">${txt.minWalk(stop.walkMin)}</span>
+        </span>
+        ${isVisited ? '<span class="drawer-check" aria-hidden="true">✓</span>' : ''}
+      `;
+      btn.addEventListener('click', () => {
+        setDrawerOpen(false);
+        selectStop(stop.id, true);
+      });
+      drawerList.appendChild(btn);
+    });
+  });
+}
+
+function renderUI() {
+  const txt = t();
+  document.title = txt.pageTitle;
+
+  // Top bar labels
+  btnLang.textContent = txt.langButton;
+  btnLang.setAttribute('aria-label', txt.langAria);
+  btnOverview.title = txt.overviewTitleAttr;
+  compassPill.title = txt.compassResetTitle;
+
+  eraButtons.forEach((btn) => {
+    const k = btn.dataset.era;
+    btn.textContent = k === 'now' ? txt.eraNow : k === 'blend' ? txt.eraBlend : txt.eraAncient;
+  });
+  updateEraBadge();
+
+  // Orientation tags & pins
+  ORIENTATION_TAGS.forEach((tag) => {
+    tag.el.textContent = txt.landmarks[tag.key];
+  });
+  pinRecords.forEach((rec) => {
+    rec.el.classList.toggle('active', state.activeStopId === rec.stop.id);
+    rec.el.classList.toggle('visited', state.visited.has(rec.stop.id));
+    rec.el.setAttribute('aria-label', `${rec.stop.id}. ${rec.stop[state.lang].title}`);
+  });
+
+  // Story Card
+  labelLookClosely.textContent = txt.lookClosely;
+  labelOnsiteTip.textContent = txt.onsiteTip;
+  btnToggleDetails.textContent = state.cardExpanded ? txt.detailsLess : txt.detailsMore;
+
+  if (state.activeStopId == null) {
+    stopCounterEl.textContent = `0/${STOPS.length}`;
+    cardStopBadge.textContent = txt.overviewBadge;
+    cardZoneLabel.textContent = txt.drawerSubtitle.split('·')[1]?.trim() || '';
+    cardTimeLabel.textContent = '';
+    cardTitle.textContent = txt.overviewTitle;
+    cardSubtitle.textContent = txt.overviewSubtitle;
+    cardStory.innerHTML = txt.overviewStory.map((p) => `<p>${p}</p>`).join('');
+    cardLook.textContent = txt.overviewLook;
+    cardTip.textContent = txt.overviewTip;
+    btnPrev.textContent = txt.prev;
+    btnPrev.disabled = true;
+    btnNext.textContent = txt.startTour;
+    btnNext.disabled = false;
+  } else {
+    const stop = STOPS.find((s) => s.id === state.activeStopId);
+    const loc = stop[state.lang];
+    stopCounterEl.textContent = `${stop.id}/${STOPS.length}`;
+    cardStopBadge.textContent = txt.stopOf(stop.id, STOPS.length);
+    cardZoneLabel.textContent = txt.zoneShort[stop.zone];
+    cardTimeLabel.textContent = txt.minWalk(stop.walkMin);
+    cardTitle.textContent = loc.title;
+    cardSubtitle.textContent = loc.subtitle;
+    cardStory.innerHTML = loc.story.map((p) => `<p>${p}</p>`).join('');
+    cardLook.textContent = loc.look;
+    cardTip.textContent = loc.tip;
+    btnPrev.textContent = txt.prev;
+    btnPrev.disabled = stop.id <= 1;
+    btnNext.textContent = txt.next;
+    btnNext.disabled = stop.id >= STOPS.length;
+  }
+
+  renderDrawer();
+}
+
+// =========================================================================
+// EVENT LISTENERS & TOUCH SWIPE ON STORY CARD
+// =========================================================================
+eraButtons.forEach((btn) => {
+  btn.addEventListener('click', () => setEra(btn.dataset.era));
+});
+
+btnLang.addEventListener('click', () => {
+  setLanguage(state.lang === 'en' ? 'pl' : 'en');
+});
+
+btnDrawerLang.addEventListener('click', () => {
+  setLanguage(state.lang === 'en' ? 'pl' : 'en');
+});
+
+btnOverview.addEventListener('click', () => selectStop(null, true));
+btnDrawerOverview.addEventListener('click', () => {
+  setDrawerOpen(false);
+  selectStop(null, true);
+});
+
+btnDrawer.addEventListener('click', () => setDrawerOpen(true));
+btnCloseDrawer.addEventListener('click', () => setDrawerOpen(false));
+drawerBackdrop.addEventListener('click', () => setDrawerOpen(false));
+
+cardHandleZone.addEventListener('click', () => setCardExpanded(!state.cardExpanded));
+btnExpand.addEventListener('click', (e) => {
+  e.stopPropagation();
+  setCardExpanded(!state.cardExpanded);
+});
+btnToggleDetails.addEventListener('click', () => setCardExpanded(!state.cardExpanded));
+
+// Vertical swipe on story card header to expand / collapse smoothly on phones
+let touchStartY = 0;
+cardHandleZone.addEventListener(
+  'touchstart',
+  (e) => {
+    touchStartY = e.touches[0].clientY;
+  },
+  { passive: true }
+);
+cardHandleZone.addEventListener(
+  'touchend',
+  (e) => {
+    const dy = e.changedTouches[0].clientY - touchStartY;
+    if (dy < -24) setCardExpanded(true);
+    else if (dy > 24) setCardExpanded(false);
+  },
+  { passive: true }
+);
+
+btnPrev.addEventListener('click', () => {
+  if (state.activeStopId && state.activeStopId > 1) {
+    selectStop(state.activeStopId - 1, true);
+  }
+});
+
+btnNext.addEventListener('click', () => {
+  if (state.activeStopId == null) {
+    selectStop(1, true);
+  } else if (state.activeStopId < STOPS.length) {
+    selectStop(state.activeStopId + 1, true);
+  }
+});
+
+// Tap compass pill to smoothly snap camera looking straight North (-Z)
+compassPill.addEventListener('click', () => {
+  const offset = camera.position.clone().sub(controls.target);
+  const horiz = Math.hypot(offset.x, offset.z);
+  const newPos = [controls.target.x, camera.position.y, controls.target.z + Math.max(horiz, 16)];
+  flyTo(newPos, [controls.target.x, controls.target.y, controls.target.z], 650);
+});
+
+// Keyboard shortcuts for desktop preview
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowRight') btnNext.click();
+  else if (e.key === 'ArrowLeft') btnPrev.click();
+  else if (e.key === 'Escape') {
+    if (state.drawerOpen) setDrawerOpen(false);
+    else if (state.cardExpanded) setCardExpanded(false);
+  }
+});
+
+window.addEventListener('resize', () => {
+  camera.fov = getResponsiveFov();
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// =========================================================================
+// LIVE COMPASS & RENDER LOOP
+// =========================================================================
+const lookDir = new THREE.Vector3();
+
+function updateCompass() {
+  camera.getWorldDirection(lookDir);
+  // North is -Z (0 deg). Clockwise angle from North:
+  const angleRad = Math.atan2(lookDir.x, -lookDir.z);
+  const deg = (angleRad * 180) / Math.PI;
+  // Arrow points to North relative to viewer's heading
+  compassArrow.style.transform = `rotate(${(-deg).toFixed(1)}deg)`;
+  const norm = ((deg % 360) + 360) % 360;
+  const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+  compassLabel.textContent = dirs[Math.round(norm / 45) % 8];
+}
+
+// Initialize from optional deep-link query params (?stop=7&era=blend)
+{
+  const params = new URLSearchParams(window.location.search);
+  const eraParam = params.get('era')?.toLowerCase();
+  if (eraParam === 'now' || eraParam === 'blend' || eraParam === 'ancient') {
+    setEra(eraParam);
+    state.eraCurrent = state.eraTarget;
+    mats.updateEraMaterials(state.eraCurrent, landmarks.ancientGroups, landmarks.ruinOnlyGroups);
+  }
+  const stopParam = parseInt(params.get('stop') || '', 10);
+  if (stopParam >= 1 && stopParam <= STOPS.length) {
+    const stop = STOPS.find((s) => s.id === stopParam);
+    state.activeStopId = stopParam;
+    state.visited.add(stopParam);
+    routePath.setActiveStop(stop);
+    camera.position.set(...adjustCamForViewport(stop.cam, stop.target));
+    controls.target.set(...stop.target);
+    controls.update();
+  }
+}
+
+renderUI();
+
+const clock = new THREE.Clock();
+
+function animate() {
+  requestAnimationFrame(animate);
+  const elapsed = clock.getElapsedTime();
+
+  // Smooth camera fly-through
+  if (camAnim.active) {
+    const rawT = Math.min(1, (performance.now() - camAnim.startTime) / camAnim.duration);
+    const ease = rawT < 0.5 ? 4 * rawT * rawT * rawT : 1 - Math.pow(-2 * rawT + 2, 3) / 2;
+    camera.position.lerpVectors(camAnim.fromPos, camAnim.toPos, ease);
+    controls.target.lerpVectors(camAnim.fromTarget, camAnim.toTarget, ease);
+    if (rawT >= 1) camAnim.active = false;
+  }
+
+  controls.update();
+
+  // Smoothly interpolate Then vs. Now transition
+  if (Math.abs(state.eraTarget - state.eraCurrent) > 0.002) {
+    state.eraCurrent += (state.eraTarget - state.eraCurrent) * 0.12;
+    if (Math.abs(state.eraTarget - state.eraCurrent) <= 0.003) {
+      state.eraCurrent = state.eraTarget;
+    }
+    mats.updateEraMaterials(state.eraCurrent, landmarks.ancientGroups, landmarks.ruinOnlyGroups);
+  }
+
+  landmarks.animate(elapsed);
+  routePath.animate(elapsed);
+
+  renderer.render(scene, camera);
+  updateProjectedPins();
+  updateCompass();
+}
+
+animate();
