@@ -6,6 +6,7 @@ The 15 stops start near Via di San Gregorio, cross the Palatine and descend alon
 
 ## Using the model
 
+- Open **Street views** or **Widoki z ulicy** in the stops menu to compare five approaches with what you see on site. Tap the × to restore the controls, then the overview icon to return to the map. These views switch to the present day and leave your visited stops unchanged.
 - Select a numbered marker, a monument or a stop in the route menu. Swipe with one finger to circle it. Pinch to zoom while keeping the same center.
 - Tap the ground to focus there. Press and hold a detail for half a second, then lift your finger to orbit that exact point.
 - Tap **Unlock** or **Odblokuj** to pan with one finger without leaving the story. **Lock here** or **Zablokuj** resumes orbiting around the center of the view. The overview button returns to the full map.
@@ -14,6 +15,8 @@ The 15 stops start near Via di San Gregorio, cross the Palatine and descend alon
 - Try [Titus’s relief at sunset](https://giantsoup.github.io/roman-forum-3d/?stop=6&angle=2&light=sunset) or [the reconstructed palace court](https://giantsoup.github.io/roman-forum-3d/?stop=4&era=ancient).
 
 The layout was checked against [Google Maps satellite view](https://www.google.com/maps/@41.8901,12.4864,17z/data=!3m1!1e3) and [Google Earth historical imagery for October 12, 2026](https://earth.google.com/web/@41.89009984,12.4864002,40.01127794a,1693.32110638d,35y,-0h,0t,0r/data=ChYqEAgBEgoyMDI2LTEwLTEyGAFCAggBQgIIAA). The local grid follows the Forum valley. The compass accounts for its approximate 30° rotation. The guide contains no satellite images and requests no map tiles.
+
+The street plan follows the perimeter of the park, including the turn at the Colosseum, the separate San Gregorio promenade and the streets below the west slope. The closest blocks use approximate roof footprints and courtyards. Street details draw on [Rome’s San Gregorio before-and-after photos](https://www.comune.roma.it/web-resources/cms/documents/immagini_presentazione_atlante_09102025.pdf#page=2) and a [photograph of the Palatine entrance](https://wikimapia.org/11194064/pl/Wej%C5%9Bcie-na-Palatyn). Building heights, windows, railings and street plaques are illustrative. The scene does not track construction or traffic changes.
 
 Monument footprints, paths, elevation, tree groups and hedges are approximations. Individual plants, background buildings and secondary details are illustrative. Ancient mode combines different centuries and keeps the modern landscape for orientation. Follow posted paths, closures and ticket conditions on site. The Story or Opis panel lists sources for each stop.
 

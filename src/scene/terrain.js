@@ -1,4 +1,6 @@
-import { site, approach, palatinePath, sacredWay } from '../data/site.js';
+import { streetTexture, addStreetDetails, nearStreet } from './streets.js';
+import { addGroundDetails } from './grounds.js';
+import { site, sacredWay } from '../data/site.js';
 import { maps, surface } from './textures.js';
 import { addSurroundings } from './landscape.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -24,10 +26,31 @@ export function getTerrainHeight(x, z) {
   const bank = (1 - smoothstep(-60, -36, z)) * 5.2;
   let h = Math.max(plateau, capitoline, bank, ridge, smoothstep(67, 90, x) * 1.8);
   h += 0.1 * Math.sin(x * 0.09) * Math.sin(z * 0.09);
+  // The Caelian rises behind the roadside pines opposite the Palatine.
+  h += smoothstep(116 + z * 0.245, 136 + z * 0.245, x) * smoothstep(-5, 23, z) * 7.2;
   // Keep the Forum pavement, the Colosseum apron and the racecourse level.
   h = THREE.MathUtils.lerp(0.04, h, smoothstep(0, 12, Math.max(x + 1, -x - 71, -z - 32, z - 12)));
   h = THREE.MathUtils.lerp(1.8, h, smoothstep(25, 33, Math.hypot(x - 115, z + 28)));
   h = THREE.MathUtils.lerp(h, 0.45, smoothstep(110, 120, z));
+
+  // Broad, nearly level avenue above the northern excavations. The road
+  // descends towards the Colosseum instead of following the cut face.
+  const avenue = Math.abs(z + 45.2 - 0.125 * x);
+  const level = 4.9 - 3.1 * smoothstep(20, 82, x);
+  const blend = smoothstep(-109, -78, x) * (1 - smoothstep(72, 90, x));
+  h = THREE.MathUtils.lerp(h, level, blend * (1 - smoothstep(3.7, 8, avenue)));
+
+  // Keep the Circus edge road and its two sidewalks below the cliff.
+  const trackEdge = 109.9 + 0.086 * x;
+  if (x > -24 && x < 134) h = THREE.MathUtils.lerp(h, 0.45, smoothstep(trackEdge - 7, trackEdge - 2.8, z));
+  // The Colosseo station sits in the retaining wall under Via Nicola Salvi.
+  const station = Math.abs(x - 121);
+  const upperWalk = smoothstep(-56.5, -61, z + 0.095 * (x - 121));
+  h = THREE.MathUtils.lerp(
+    h,
+    1.8 + 3.15 * upperWalk,
+    (1 - smoothstep(11, 18, station)) * smoothstep(-74, -63, z) * (1 - smoothstep(-51, -47, z))
+  );
 
   // Flat excavation beneath the surviving northern aisle and the ancient nave.
   const [mx, mz, angle] = site.maxentius;
@@ -42,15 +65,15 @@ export function createTerrain(mats) {
   group.name = 'Terrain';
 
   // High-enough resolution heightfield without blowing up triangle budget
-  const sizeX = 310;
-  const sizeZ = 264;
-  const segX = 192;
-  const segZ = 162;
+  const sizeX = 342;
+  const sizeZ = 305;
+  const segX = 212;
+  const segZ = 188;
   const geo = new THREE.PlaneGeometry(sizeX, sizeZ, segX, segZ);
   geo.rotateX(-Math.PI / 2);
 
   const offsetX = 20;
-  const offsetZ = 44;
+  const offsetZ = 25;
 
   const pos = geo.attributes.position;
   const colors = new Float32Array(pos.count * 3);
@@ -74,11 +97,13 @@ export function createTerrain(mats) {
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   geo.computeVertexNormals();
   const terrainMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: maps.field, roughness: 1 });
+  const plan = streetTexture(sizeX, sizeZ, offsetX, offsetZ);
   terrainMat.onBeforeCompile = (shader) => {
+    shader.uniforms.streetMap = { value: plan };
     shader.uniforms.soilMap = { value: maps.soil };
     shader.uniforms.cliffMap = { value: maps.rock };
     shader.fragmentShader =
-      'uniform sampler2D soilMap, cliffMap;\n' +
+      'uniform sampler2D soilMap, cliffMap, streetMap;\n' +
       shader.fragmentShader
         .replace(
           '#include <map_fragment>',
@@ -88,7 +113,13 @@ export function createTerrain(mats) {
       vec3 earth=texture2D(soilMap,uvGround*1.52).rgb;
       vec3 cliff=texture2D(cliffMap,uvGround*.68).rgb;
       float breakup=(texture2D(map,uvGround*.35).g-.24)*.6;
+      // Combine cool, shaded grass, warm worn turf and small bare patches.
+      float wear=smoothstep(.16,.36,texture2D(map,uvGround*.22).g+breakup*.3);
+      field*=mix(vec3(.64,.80,.82),vec3(1.15,1.04,.9),wear);
       diffuseColor.rgb=mix(mix(field,earth,clamp(vColor.r+breakup,0.,1.)),cliff,vColor.g)*vColor.b;
+      vec4 plan=texture2D(streetMap,vMapUv);
+      float grain=texture2D(cliffMap,uvGround*4.).r;
+      diffuseColor.rgb=mix(diffuseColor.rgb,plan.rgb*(.83+.54*grain),plan.a);
     `
         )
         .replace('#include <color_fragment>', '');
@@ -148,148 +179,15 @@ export function createTerrain(mats) {
   edging.receiveShadow = true;
   group.add(edging);
 
-  // Footpaths and perimeter roads use the same site plan as the dashed tour.
-  const gravelMat = new THREE.MeshStandardMaterial({
-    map: maps.soil,
-    color: 0xffedcd,
-    roughness: 0.95
-  });
-  for (const path of [
-    palatinePath,
-    approach,
-    [
-      [-11, 15],
-      [3, 14],
-      [24, 13],
-      [39, 9],
-      [42, 5]
-    ],
-    [
-      [43, 16],
-      [46, 31],
-      [48, 42],
-      [58, 44],
-      [71, 42],
-      [81, 36],
-      [86, 21],
-      [84, 8],
-      [68, 6],
-      [48, 6]
-    ],
-    [
-      [43, 21],
-      [44, 35],
-      [47, 45]
-    ],
-    [
-      [4, 30],
-      [-8, 31],
-      [-7, 44],
-      [7, 45],
-      [13, 39]
-    ],
-    [
-      [4, 31],
-      [4, 44],
-      [3, 52],
-      [14, 54],
-      [19, 43]
-    ],
-    [
-      [18, 42],
-      [19, 54],
-      [19, 70],
-      [21, 82],
-      [29, 91]
-    ],
-    [
-      [58, 13],
-      [72, 13],
-      [72, 33],
-      [53, 33],
-      [53, 13],
-      [58, 13]
-    ],
-    [
-      [48, 43],
-      [64, 41],
-      [72, 33]
-    ],
-    [
-      [-55, 0],
-      [-43, -1.5],
-      [-30, -2],
-      [-19, -1],
-      [-18, -6]
-    ],
-    [
-      [-29, -14],
-      [-29, -5],
-      [-31, -1]
-    ]
-  ])
-    group.add(createRoadRibbon(drape(path), 1.52, gravelMat, 0.15));
-  for (const road of [
-    [
-      [85, -43],
-      [85, -25],
-      [87, -8],
-      [88, 2],
-      [96, 8],
-      [99, 16],
-      [108, 57],
-      [119, 97],
-      [125, 121],
-      [131, 143],
-      [140, 165]
-    ],
-    [
-      [95, 8],
-      [104, 5],
-      [119, 0],
-      [137, -6],
-      [151, -11],
-      [166, -13]
-    ],
-    [
-      [-104, 68],
-      [-73, 74],
-      [-30, 102],
-      [-21, 106],
-      [13, 111],
-      [50, 114],
-      [89, 117],
-      [125, 121]
-    ],
-    [
-      [-118, -65],
-      [-74, -48],
-      [-41, -43],
-      [-7, -41],
-      [27, -42],
-      [57, -43],
-      [85, -43],
-      [100, -51],
-      [123, -53],
-      [146, -50],
-      [168, -40]
-    ],
-    [
-      [-65, 18],
-      [-64, 32],
-      [-67, 49],
-      [-54, 66],
-      [-30, 102]
-    ]
-  ])
-    group.add(createRoadRibbon(drape(road), 4, mats.now.basaltRoad));
+  addStreetDetails(group, getTerrainHeight);
+  addGroundDetails(group, getTerrainHeight);
 
   // Circus Maximus sunken racing track footprint (south orientation landmark)
   const circusGroup = new THREE.Group();
   const [cx, cz, yaw] = site.circus;
   circusGroup.position.set(cx, getTerrainHeight(cx, cz) + 0.25, cz);
   circusGroup.rotation.y = yaw;
-  circusGroup.scale.set(1.77, 1, 1.16);
+  circusGroup.scale.set(1.59, 1, 0.93);
   const trackShape = new THREE.Shape();
   const tw = 58;
   const th = 14;
@@ -302,7 +200,7 @@ export function createTerrain(mats) {
   trackGeo.rotateX(-Math.PI / 2);
   const trackMesh = new THREE.Mesh(
     trackGeo,
-    new THREE.MeshStandardMaterial({ ...surface('soil', 0, 0.12), color: 0xfddbae, roughness: 0.95 })
+    new THREE.MeshStandardMaterial({ ...surface('soil', 0, 0.12), color: 0xd5bf9c, roughness: 0.95 })
   );
   trackMesh.receiveShadow = true;
   circusGroup.add(trackMesh);
@@ -317,8 +215,8 @@ export function createTerrain(mats) {
 
   // Subtle curved southern seating embankment
   const bankMat = new THREE.MeshStandardMaterial({ ...surface('field', 0, 12, 1), roughness: 0.95 });
-  const southBank = new THREE.Mesh(new THREE.BoxGeometry(72, 2.2, 5), bankMat);
-  southBank.position.set(0, 1.0, 16.5);
+  const southBank = new THREE.Mesh(new THREE.BoxGeometry(69, 1.2, 4.4), bankMat);
+  southBank.position.set(0, 0.5, 15.8);
   circusGroup.add(southBank);
 
   group.add(circusGroup);
@@ -460,7 +358,7 @@ function createMediterraneanTrees() {
     [91, 39],
     [89, 32],
     [90, 24],
-    [102, 12],
+    [105.5, 11],
     [95, 29],
     [97, 39],
     [99, 48],
@@ -473,23 +371,88 @@ function createMediterraneanTrees() {
     [99, 98],
     [105, 90],
     [112, 103],
-    [110, 68],
-    [115, 69],
-    [112, 52],
-    [109, 37],
-    [106, 20],
-    [113, 9],
-    [127, 4],
-    [134, 9],
+    // Pine rows on both sides of the promenade, with the gate left open.
+    [88.9, 8],
+    [100.9, 9],
+    [91.7, 15],
+    [101.9, 16],
+    [93.5, 21],
+    [95.2, 27],
+    [96.7, 36.6],
+    [100.6, 40.4],
+    [102.3, 46],
+    [99.5, 49.5],
+    [108.9, 62.4],
+    [110.6, 68.1],
+    [112.5, 74.3],
+    [115.2, 83],
+    [116.8, 89.3],
+    [118.8, 97],
+    [120.5, 104],
+    [122.7, 111],
+    [108, 36],
+    [110.2, 42],
+    [112.7, 48.5],
+    [115.9, 57],
+    [117.5, 63],
+    [120.3, 70.3],
+    [122.4, 77.6],
+    [124, 84.9],
+    [125.7, 91],
+    [128, 99],
+    [130.2, 106],
+    [132.5, 115],
+    [110, 18],
+    [113, 13],
+    [118, 9],
+    [125, 3],
+    [132, -1],
+    [138, -4],
+    [-26, 26],
+    [-26, 33],
+    [-25, 41],
+    [-24, 48],
+    [-23, 54],
+    [-23, 62],
+    [-22, 69],
+    [-20, 77],
+    [-18, 84],
+    [-16, 90],
+    [-11, 98],
+    [-8, 104],
+    [1, 106],
+    [7, 107],
+    [15, 108],
+    [22, 108],
+    [31, 109],
+    [38, 110],
+    [45, 111],
+    [61, 112],
+    [69, 113],
+    [94, 115],
+    [101, 115],
     [-69, -29],
     [-62, -33],
     [-53, -36],
     [-37, -33],
     [-15, -35],
     [0, -33],
+    [41, -46.3],
+    [46, -46.5],
+    [51, -45.2],
+    [55, -44.1],
+    [75, -48.8],
+    [81, -51],
+    [87, -54.4],
+    [100, -55.7],
+    [105, -57.1],
+    [109, -66.8],
+    [115, -67.4],
+    [120, -68],
+    [127, -68.3],
     [46, -35],
     [69, -36]
-  ];
+  ].filter(([x, z]) => !nearStreet(x, z, 0.24));
   const cypressCoords = [
     [0, 28],
     [0, 34],

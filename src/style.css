@@ -687,6 +687,35 @@ body {
   padding: 8px 12px 16px;
 }
 
+.street-views {
+  border-bottom: 1px solid var(--border-warm);
+  padding-bottom: 4px;
+}
+.street-views summary,
+.street-views button {
+  cursor: pointer;
+  padding: 12px 8px;
+  line-height: 1.4;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--terracotta-dark);
+}
+.street-views button {
+  display: block;
+  width: 100%;
+  padding-left: 22px;
+  min-height: 44px;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  text-align: left;
+  color: var(--ink-primary);
+}
+.street-views button:hover {
+  background: var(--terracotta-soft);
+}
+
 .drawer-zone-heading {
   margin: 12px 4px 6px;
   font-size: 11px;

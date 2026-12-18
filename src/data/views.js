@@ -61,3 +61,37 @@ export function cameraPosition(camArr, targetArr, aspect, height, alternate = fa
     targetArr[2] + (camArr[2] - targetArr[2]) * pull
   ];
 }
+
+// These are unnumbered views. Opening one doesn't count as visiting a stop.
+export const streetViews = [
+  {
+    en: 'San Gregorio · Palatine gate',
+    pl: 'San Gregorio · wejście na Palatyn',
+    cam: [113.15, 6.66, 53.5],
+    target: [101, 4.9, 57]
+  },
+  {
+    en: 'San Gregorio · toward the arch',
+    pl: 'San Gregorio · w stronę łuku',
+    cam: [98.4, 6.7, 23.6],
+    target: [94.1, 5.03, 9.5]
+  },
+  {
+    en: 'Via dei Fori Imperiali · Colosseum',
+    pl: 'Via dei Fori Imperiali · Koloseum',
+    cam: [41, 8.4, -40.4],
+    target: [56, 6.45, -39]
+  },
+  {
+    en: 'Via di San Teodoro · west side',
+    pl: 'Via di San Teodoro · strona zachodnia',
+    cam: [-31.1, 2.85, 61.5],
+    target: [-32.2, 1.29, 47.6]
+  },
+  {
+    en: 'Via dei Cerchi · Circus Maximus',
+    pl: 'Via dei Cerchi · Circus Maximus',
+    cam: [-15.1, 5.45, 110.5],
+    target: [3.2, 3.25, 113.4]
+  }
+];

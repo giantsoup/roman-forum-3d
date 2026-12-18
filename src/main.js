@@ -1,6 +1,6 @@
 import { at, site, gridBearing } from './data/site.js';
 import { setNarration } from './narration.js';
-import { secondaryView, cameraPosition } from './data/views.js';
+import { secondaryView, cameraPosition, streetViews } from './data/views.js';
 import { saveOffline, showOffline } from './offline.js';
 import { loadTextures } from './scene/textures.js';
 import { createLighting } from './scene/light.js';
@@ -596,6 +596,27 @@ function renderDrawer() {
 
   const zones = ['palatine', 'viasacra', 'forum'];
   drawerList.innerHTML = '';
+
+  const shortcuts = document.createElement('details');
+  shortcuts.className = 'street-views';
+  const label = document.createElement('summary');
+  label.textContent = state.lang === 'pl' ? 'Widoki z ulicy' : 'Street views';
+  shortcuts.appendChild(label);
+  for (const view of streetViews) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = view[state.lang];
+    button.addEventListener('click', () => {
+      setDrawerOpen(false);
+      setEra('now');
+      selectStop(null, false);
+      setLocked(true);
+      if (!state.clearView) clearButton.click();
+      flyTo(view.cam, view.target, 850, false);
+    });
+    shortcuts.appendChild(button);
+  }
+  drawerList.appendChild(shortcuts);
 
   zones.forEach((zoneKey) => {
     const heading = document.createElement('div');

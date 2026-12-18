@@ -11,7 +11,10 @@ import { createPinVisibility } from '../src/scene/pinVisibility.js';
 import { createRoutePath } from '../src/scene/routePath.js';
 import { STOPS } from '../src/data/stops.js';
 import { scriptFor } from './narration.mjs';
-import { secondaryView, cameraPosition } from '../src/data/views.js';
+import { addNorthFrontage } from '../src/scene/northFrontage.js';
+import { addCityBlocks } from '../src/scene/cityBlocks.js';
+import { streets } from '../src/data/streets.js';
+import { secondaryView, cameraPosition, streetViews } from '../src/data/views.js';
 
 // Use a curved test hill to catch routes interpolated only at the waypoints.
 const hill = (x, z) => Math.sin(x / 3) + Math.cos(z / 4);
@@ -112,6 +115,35 @@ for (const era of [0, 1]) {
   }
 }
 
+// Sample both sides of the street as well as the center. A roof extending
+// across a lane is hard to spot in a camera test facing down the street.
+const city = new THREE.Group();
+addCityBlocks(city, getTerrainHeight);
+addNorthFrontage(city, getTerrainHeight);
+const facades = createPinVisibility([city]);
+for (const [name, { width, points }] of Object.entries(streets)) {
+  const curve = new THREE.CatmullRomCurve3(points.map(([x, z]) => new THREE.Vector3(x, 0, z)));
+  const steps = Math.ceil(curve.getLength() * 2);
+
+  for (let i = 0; i <= steps; i++) {
+    const center = curve.getPointAt(i / steps);
+    const t = curve.getTangentAt(i / steps);
+    for (const factor of [-0.45, 0, 0.45]) {
+      const x = center.x - t.z * factor * width,
+        z = center.z + t.x * factor * width;
+      assert(
+        !facades.blocked(new THREE.Vector3(x, 60, z), new THREE.Vector3(x, getTerrainHeight(x, z) + 0.18, z)),
+        `Building crosses ${name} at ${x.toFixed(1)}, ${z.toFixed(1)}`
+      );
+    }
+  }
+}
+for (const { en, pl, cam, target } of streetViews) {
+  assert(en && pl);
+  assert(cam[1] > getTerrainHeight(cam[0], cam[2]), en);
+  assert(!facades.blocked(new THREE.Vector3(...cam), new THREE.Vector3(...target)), en);
+}
+
 const html = readFileSync('dist/index.html');
 const sw = readFileSync('dist/sw.js', 'utf8');
 assert.equal(STOPS.length, 15);
@@ -175,5 +207,5 @@ for (const [i, stop] of STOPS.entries()) {
   assert(stop.sources.length && stop.sources.every((url) => new URL(url).protocol === 'https:'));
 }
 console.log(
-  'Checked early loading screen, orbit picking, pin occlusion, both languages, stop order, all 15 camera targets against both eras, all 32 recordings, embedded maps, ZIP contents, iPhone launch links, app manifests and offline checksum.'
+  'Checked perimeter streets, building clearance, street viewpoints, early loading screen, orbit picking, pin occlusion, both languages, stop order, all 15 camera targets against both eras, all 32 recordings, embedded maps, ZIP contents, iPhone launch links, app manifests and offline checksum.'
 );

@@ -1,3 +1,6 @@
+import { addNorthFrontage } from './northFrontage.js';
+import { addCityBlocks } from './cityBlocks.js';
+import { nearStreet } from './streets.js';
 import * as THREE from 'three';
 
 // Seeded detail keeps the same landscape on every device.
@@ -90,37 +93,49 @@ export function addSurroundings(group, height) {
     const w = 6 + random() * 11,
       d = 6 + random() * 9,
       h = 4 + random() * 10;
+    // Keep the distant skyline beyond the surveyed frontages.
+    if ((x > -144 && x < 192 && z > -124 && z < 177) || nearStreet(x, z, Math.hypot(w, d) / 2)) continue;
     const yaw = Math.round(a * 1.5) / 1.5;
     const tint = [0xcaad8e, 0xe5cda7, 0xc99470, 0xd4bda0, 0xcbb5a2][i % 5];
     blocks.push([x, h / 2 - 1, z, w, h, d, yaw, tint]);
     roofs.push([x, h - 0.35, z, w * 0.76, 1.8, d * 0.76, yaw + Math.PI / 4, 0xad6950]);
   }
-  // Low city blocks mark the southern edge of the Forum, the slopes
-  // beyond the Via dei Fori Imperiali and the street east of the gate.
-  for (const [x0, z0, angle, count, depth] of [
-    [-59, 23, -0.06, 4, 9],
-    [-58, 34, 0.04, 4, 8],
-    [-57, 46, -0.14, 3, 10],
-    [-49, 57, -0.22, 2, 9],
-    [-80, 23, -0.08, 2, 10],
-    [-84, 38, 0.1, 2, 11],
-    [-81, -28, 0.08, 3, 9],
-    [-97, -13, 0.05, 2, 13],
-    [-28, -74, 0.01, 11, 10],
-    [14, -60, 0.03, 8, 9],
-    [128, 39, -1.29, 4, 9],
-    [113, 19, 0.24, 3, 9]
+  addCityBlocks(group, height);
+  addNorthFrontage(group, height);
+
+  // The Celio is mostly wooded up to the tram paths, with a break for
+  // the pale rectangular building and the nearby garden.
+  for (const [cx, cz, rx, rz] of [
+    [121, 24, 6, 13],
+    [139, 10, 9, 12],
+    [150, 4, 7, 17],
+    [155, 21, 12, 7],
+    [143, 33, 6, 12],
+    [133, 67, 5, 5],
+    [131, 87, 4, 9],
+    [145, 85, 11, 7],
+    [99, -72, 6, 6],
+    [113, -70, 10, 6],
+    [-89, 43, 11, 7],
+    [-101, 35, 8, 8]
   ]) {
-    for (let i = 0; i < count; i++) {
-      const x = x0 + 9 * i * Math.cos(angle),
-        z = z0 - 9 * i * Math.sin(angle);
-      const h = 5 + random() * 3.5,
-        base = height(x, z);
-      blocks.push([x, base + h / 2 - 1, z, 8.6, h + 2, depth, angle, [0xe5cda7, 0xd4bda0, 0xc99470][i % 3]]);
-      roofs.push([x, base + h + 0.7, z, 6.5, 1.8, depth * 0.75, angle + Math.PI / 4, 0xad6950]);
+    for (let i = 0; i < 22; i++) {
+      const x = cx + rx * (random() * 2 - 1),
+        z = cz + rz * (random() * 2 - 1);
+      if (nearStreet(x, z, 1.7)) continue;
+      const s = 1.6 + random() * 1.8;
+      woods.push([
+        x,
+        height(x, z) + 1.2,
+        z,
+        s,
+        s * (1 + random() * 0.62),
+        s,
+        i,
+        [0x45663b, 0x576c42, 0x3a5947][i % 3]
+      ]);
     }
   }
-
   for (let i = 0; i < 300; i++) {
     const a = i * 2.399,
       r = 0.88 + random() * 0.35;
@@ -129,6 +144,7 @@ export function addSurroundings(group, height) {
     if (x > -48 && x < 134 && z > 85) continue;
     if (x > 77 && x < 149 && z > -63 && z < 44) continue;
     if (x < -68 && x > -108 && z < 22 && z > -49) continue;
+    if ((x > -140 && x < 188 && z > -107 && z < 172) || nearStreet(x, z, 2.4)) continue;
     const size = 1.6 + random() * 3.3;
     woods.push([
       x,
@@ -160,6 +176,7 @@ export function addSurroundings(group, height) {
       const x = cx + (random() - 0.5) * length,
         z = cz + (random() - 0.5) * 4;
       const s = 0.25 + random() * 0.84;
+      if (nearStreet(x, z, s)) continue;
       stones.push([
         x,
         height(x, z) + s * 0.14,
@@ -208,7 +225,7 @@ export function addSurroundings(group, height) {
     [84, 77, 20, 1.54],
     [95, 89, 22, 1.11],
     [112, 51, 24, 1.37],
-    [101, 21, 16, 1.27],
+    [91, 21, 14, 1.29],
     [75, 107, 21, 0.05]
   ]) {
     for (let i = 0; i < length * 2; i++) {
@@ -216,6 +233,7 @@ export function addSurroundings(group, height) {
       const x = x0 + t * Math.cos(dir) + random() * 2,
         z = z0 + t * Math.sin(dir) + random() * 2;
       const r = 0.28 + random() ** 2 * 0.88;
+      if (nearStreet(x, z, r)) continue;
       shrubs.push([
         x,
         height(x, z) + 0.04,
@@ -254,6 +272,7 @@ export function addSurroundings(group, height) {
         z = cz + random() * 3 - 1.5;
       const y = height(x, z),
         size = 0.17 + random() * 0.26;
+      if (nearStreet(x, z, size)) continue;
       foliage.push([x, y - 0.05, z, size, size, size, random() * 6.28, i % 2 ? 0x929440 : 0xb5aa59]);
       if (random() < 0.17) {
         const tint = random() < 0.63 ? 0xd34122 : 0xffd471;

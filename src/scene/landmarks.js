@@ -157,20 +157,65 @@ export function createLandmarks(mats) {
     ancArch.add(quad);
     g.add(archGroup);
 
-    // Via di San Gregorio entrance gate & ticket pergola
+    // Via di San Gregorio: two-storey Farnese portal in the ochre wall
     const [gx, gz, gateYaw] = site.gate;
     const gy = getTerrainHeight(gx, gz);
     const gate = new THREE.Group();
     gate.position.set(gx, gy - 0.15, gz);
     gate.rotation.y = gateYaw;
 
-    const wallL = new THREE.Mesh(new THREE.BoxGeometry(3.2, 3.6, 1.2), mats.now.brick);
-    wallL.position.set(-3.4, 1.8, 0);
-    const wallR = new THREE.Mesh(new THREE.BoxGeometry(3.2, 3.6, 1.2), mats.now.brick);
-    wallR.position.set(3.4, 1.8, 0);
-    const canopy = new THREE.Mesh(new THREE.BoxGeometry(8.2, 0.35, 2.6), mats.now.travertine);
-    canopy.position.set(0, 3.8, 0);
-    gate.add(wallL, wallR, canopy);
+    const stone = mats.now.travertine,
+      trim = mats.now.travertineDark;
+    gate.add(arcade(5.36, 3.53, 1.15, 1, stone, 0.305, 0.54));
+    const upper = arcade(2.56, 2.21, 0.91, 1, stone, 0.46, 0.49);
+    upper.position.y = 3.63;
+    gate.add(upper);
+    const ochre = new THREE.MeshStandardMaterial({ color: 0xb7633d, roughness: 0.98 });
+    for (const side of [-1, 1]) {
+      block(gate, ochre, side * 5.3, 1.41, 0, 5.25, 3.17, 0.54);
+      block(gate, trim, side * 5.3, 3, 0, 5.3, 0.15, 0.78);
+      block(gate, trim, side * 5.3, 0.3, 0, 5.3, 0.64, 0.78);
+      for (const x of [1.14, 2.48]) {
+        for (let j = 0; j < 11; j++)
+          block(gate, j % 2 ? stone : trim, side * x, 0.19 + j * 0.274, 0.65, 0.54, 0.255, 0.33);
+        block(gate, stone, side * x, 3.08, 0.66, 0.68, 0.15, 0.48);
+      }
+      block(gate, trim, side * 1.92, 1.38, 0.59, 0.71, 1.63, 0.05);
+      block(gate, stone, side * 0.99, 4.92, 0.49, 0.31, 1.8, 0.21);
+      block(gate, trim, side * 0.99, 5.75, 0.5, 0.47, 0.18, 0.3);
+      for (let j = 0; j < 6; j++)
+        block(gate, stone, side * (1.34 + j * 0.145), 3.82, 0.03, 0.18, 1.82 - j * 0.29, 0.7);
+    }
+    for (let i = 0; i < 15; i++) {
+      const a = ((i + 0.5) * Math.PI) / 15;
+      block(
+        gate,
+        i % 2 ? stone : trim,
+        0.962 * Math.cos(a),
+        1.9 + 0.962 * Math.sin(a),
+        0.62,
+        0.332,
+        0.193,
+        0.23
+      ).rotation.z = a;
+      const t = (i - 7) * 0.112;
+      block(gate, stone, 1.83 * Math.sin(t), 4.73 + 1.83 * Math.cos(t), 0, 0.222, 0.28, 0.76).rotation.z = -t;
+    }
+    block(gate, stone, 0, 3.57, 0, 5.85, 0.22, 1.72);
+    block(gate, trim, 0, 3.31, 0.58, 5.63, 0.13, 0.46);
+    block(gate, stone, 0, 5.93, 0, 2.94, 0.19, 1.1);
+    block(gate, trim, 0, 6.07, 0, 2.26, 0.34, 0.68);
+    block(gate, stone, 0, 6.31, 0, 1.67, 0.22, 0.68);
+    block(gate, trim, 0, 6.61, 0.4, 0.44, 0.52, 0.25);
+    for (let i = -4; i <= 4; i++) block(gate, stone, i * 0.19, 3.83, 0.75, 0.09, 0.4, 0.12);
+    block(gate, trim, 0, 4.06, 0.75, 2.64, 0.11, 0.17);
+    // Low entrance canopy behind the portal. The middle bay is open.
+    block(gate, trim, 0, 2.32, -4.4, 6.1, 0.17, 2.7);
+    for (const side of [-1, 1]) {
+      block(gate, stone, side * 2.45, 1, -4.4, 1.15, 2.5, 2.4);
+      block(gate, mats.now.bronze, side * 2.45, 1.5, -3.18, 0.96, 0.68, 0.1);
+      block(gate, mats.now.bronze, side * 1.4, 1, -3.32, 0.08, 2.5, 0.08);
+    }
     addRuinOnly(g).add(gate);
 
     registerLandmark(g, 1);

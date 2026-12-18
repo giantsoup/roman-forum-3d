@@ -11,7 +11,7 @@ export const site = {
   augustana: [45, 91, -0.2],
   flavia: [32, 67, -0.2],
   farnese: [15, 29, -0.12],
-  circus: [39, 137, -0.06],
+  circus: [51, 138, -0.09],
   titus: [42, 0, Math.PI / 2 + 0.18],
   venus: [61, -18, 0.19],
   maxentius: [22, -27, 0.1],
@@ -37,11 +37,11 @@ export function at([x, z], height, dx = 0, dz = 0) {
 // Approximate walking corridors, separated from the centers of the ruins.
 export const approach = [
   [92, 0],
-  [92, 7],
-  [94, 18],
-  [100, 36],
-  [104, 50],
-  [105, 55],
+  [95.2, 8],
+  [100.5, 28.8],
+  [101.3, 34],
+  [107.9, 54.2],
+  [106.5, 55.3],
   [101, 57]
 ];
 export const palatinePath = [
