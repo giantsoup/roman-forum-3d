@@ -68,7 +68,6 @@ const stopCounterEl = document.getElementById('stop-counter');
 const eraButtons = [...document.querySelectorAll('.era-btn')];
 const btnLang = document.getElementById('btn-lang');
 const btnOverview = document.getElementById('btn-overview');
-const eraBadgeEl = document.getElementById('era-badge');
 const compassPill = document.getElementById('compass-pill');
 const compassArrow = document.getElementById('compass-arrow');
 const compassLabel = document.getElementById('compass-label');
@@ -342,7 +341,7 @@ for (let ring = 1; ring <= 10; ring++) {
 }
 
 const pinObstacles = [
-  ...document.querySelectorAll('#top-bar, #era-badge, #btn-focus, .tools, #compass-pill, #story-card')
+  ...document.querySelectorAll('#top-bar, #btn-focus, .tools, #compass-pill, #story-card')
 ];
 
 // Layout can change after a language switch or a story card transition.
@@ -525,14 +524,6 @@ function setEra(mode) {
     btn.classList.toggle('active', active);
     btn.setAttribute('aria-checked', String(active));
   });
-  updateEraBadge();
-}
-
-function updateEraBadge() {
-  const txt = t();
-  if (state.eraMode === 'now') eraBadgeEl.textContent = txt.eraBadgeNow;
-  else if (state.eraMode === 'blend') eraBadgeEl.textContent = txt.eraBadgeBlend;
-  else eraBadgeEl.textContent = txt.eraBadgeAncient;
 }
 
 function setCardExpanded(expanded) {
@@ -687,7 +678,6 @@ function renderUI() {
     const k = btn.dataset.era;
     btn.textContent = k === 'now' ? txt.eraNow : k === 'blend' ? txt.eraBlend : txt.eraAncient;
   });
-  updateEraBadge();
 
   // Orientation tags & pins
   ORIENTATION_TAGS.forEach((tag) => {

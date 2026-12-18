@@ -284,7 +284,7 @@ body {
   width: 36px;
 }
 
-/* ================= FLOATING COMPASS & MODE BADGE ================= */
+/* ================= VIEW CONTROLS & COMPASS ================= */
 #floating-meta {
   position: fixed;
   top: calc(max(10px, env(safe-area-inset-top)) + 54px);
@@ -295,7 +295,7 @@ body {
   z-index: 15;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 6px;
   pointer-events: none;
 }
 
@@ -329,13 +329,6 @@ body {
 #btn-focus[aria-pressed='false'] path:first-of-type,
 .clear-view #btn-focus {
   display: none;
-}
-@media (max-width: 630px), (max-height: 520px) {
-  #btn-focus {
-    position: absolute;
-    top: calc(100% + 6px);
-    left: 0;
-  }
 }
 
 .compass-pill {
@@ -1197,6 +1190,7 @@ body {
   }
 }
 .tools {
+  margin-left: auto;
   display: flex;
   gap: 6px;
 }
@@ -1218,14 +1212,6 @@ body {
 }
 #btn-light.dusk svg {
   color: #ffcf77;
-}
-#floating-meta {
-  gap: 6px;
-}
-#era-badge {
-  margin-right: auto;
-  font-size: 11px;
-  line-height: 1.15;
 }
 #progress {
   background: linear-gradient(90deg, var(--terracotta) var(--pct), #d6b374 var(--pct));
@@ -1264,9 +1250,6 @@ body {
   }
   .tools #btn-light span {
     display: none;
-  }
-  #era-badge {
-    max-width: 165px;
   }
 }
 @media (max-width: 365px) {
@@ -1309,7 +1292,7 @@ body {
   flex-shrink: 0;
   white-space: nowrap;
 }
-.clear-view :is(#top-bar, #story-card, #era-badge, #compass-pill, #pins-layer, #btn-light, #btn-angle) {
+.clear-view :is(#top-bar, #story-card, #compass-pill, #pins-layer, #btn-light, #btn-angle) {
   display: none;
 }
 .clear-view #floating-meta {
@@ -1327,9 +1310,6 @@ body {
 @media (max-width: 480px) {
   .tools #btn-angle span {
     display: none;
-  }
-  #era-badge {
-    max-width: 162px;
   }
 }
 
@@ -1455,9 +1435,6 @@ body {
   }
   .tools button span {
     display: none;
-  }
-  #era-badge {
-    max-width: 130px;
   }
 }
 
