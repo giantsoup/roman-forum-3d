@@ -3,14 +3,14 @@ import { maps } from './textures.js';
 
 const presets = {
   day: {
-    sky: 0xd5e8ff,
-    earth: 0xe6c7a1,
-    sun: 0xffecd2,
-    fog: 0xe1e6e5,
-    power: 2.27,
-    bounce: 1.13,
-    position: [69, 114, 59],
-    exposure: 1.13
+    sky: 0xb2d7ff,
+    earth: 0xffdfbf,
+    sun: 0xffedd4,
+    fog: 0xc1d7e9,
+    power: 3.03,
+    bounce: 1.05,
+    position: [78, 104, 56],
+    exposure: 1.15
   },
   sunset: {
     sky: 0xd0dcff,
@@ -18,7 +18,7 @@ const presets = {
     sun: 0xffbc77,
     fog: 0xf8c7aa,
     power: 3.05,
-    bounce: 0.88,
+    bounce: 0.99,
     position: [-109, 42, 79],
     exposure: 1.22
   }
@@ -47,10 +47,10 @@ export function createLighting(scene, renderer) {
         float v=asin(clamp(d.y,0.,1.))*.63662;
         vec3 sky=texture2D(panorama,vec2(.60+u*.159155,clamp(.035+v*(1.+.70*sunset),.002,.997))).rgb;
         float sun=max(0.,dot(sunDir,d));
-        vec3 day=mix(sky*vec3(.53,.91,1.48),vec3(.72,.82,.94),.36*exp(-9.*v));
+        vec3 day=mix(sky*vec3(.34,.79,1.56),vec3(.72,.82,.94),.36*exp(-9.*v));
         vec3 dusk=mix(sky*vec3(.72,.55,.67),vec3(1.26,.48,.21),.61*exp(-4.*v));
         // Fade the lower edge into the haze instead of stretching the last row of clouds.
-        vec3 haze=mix(vec3(.74,.8,.85),vec3(1.,.68,.48),sunset);
+        vec3 haze=mix(vec3(.54,.68,.82),vec3(1.,.68,.48),sunset);
         vec3 air=mix(haze,mix(day,dusk,sunset),smoothstep(-.08,.10,d.y));
         gl_FragColor=vec4(air+vec3(1.,.73,.43)*(pow(sun,18.)*.48+pow(sun,480.)*3.),1.);
         #include <tonemapping_fragment>
@@ -62,14 +62,14 @@ export function createLighting(scene, renderer) {
   dome.renderOrder = 3;
   const hemi = new THREE.HemisphereLight();
   const sun = new THREE.DirectionalLight();
-  const rim = new THREE.DirectionalLight(0xc2deff, 0.33);
+  const rim = new THREE.DirectionalLight(0xb0ceff, 0.34);
   rim.position.set(-45, 35, -90);
   sun.castShadow = true;
   const resolution = Math.min(renderer.capabilities.maxTextureSize, 2048);
   sun.shadow.mapSize.set(resolution, resolution);
   sun.shadow.bias = -0.00011;
   sun.shadow.normalBias = 0.047;
-  sun.shadow.radius = 1.45;
+  sun.shadow.radius = 2.0;
   scene.add(dome, hemi, sun, sun.target, rim);
   scene.fog = new THREE.Fog(0xe1e6e5, 80, 300);
   let preset = presets.day;
@@ -93,8 +93,9 @@ export function createLighting(scene, renderer) {
   // Reuse static shadow maps during orbit. Tighten the light frustum for details.
   function frame(camera, target, moving) {
     const distance = camera.position.distanceTo(target);
-    scene.fog.near = Math.max(24, distance * (distance > 100 ? 0.97 : 0.86));
-    scene.fog.far = distance + 174;
+    // Keep the far side of the valley legible in the high overview.
+    scene.fog.near = Math.max(25, distance * 0.99);
+    scene.fog.far = distance + 207 + Math.min(140, distance * 0.55);
     const radius = distance > 96 ? 135 : Math.max(30, Math.ceil(distance / 15) * 15 + 12);
     if (
       lastRadius &&

@@ -5,7 +5,10 @@ import { secondaryView, cameraPosition, streetViews } from './data/views.js';
 import { saveOffline, showOffline } from './offline.js';
 import { loadTextures } from './scene/textures.js';
 import { createLighting } from './scene/light.js';
+import { createSceneryDraw } from './scene/scenery.js';
 import { createFinish } from './scene/finish.js';
+import { applyShade } from './scene/shade.js';
+import shadeData from './scene/shade.bin?url&inline';
 import { batchLandmarks } from './scene/batch.js';
 import './style.css';
 import * as THREE from 'three';
@@ -148,7 +151,7 @@ try {
 await boot.stage(3);
 const scene = new THREE.Scene();
 const lighting = createLighting(scene, renderer);
-const draw = boot.lite ? (scene, camera) => renderer.render(scene, camera) : createFinish(renderer);
+const renderView = boot.lite ? (scene, camera) => renderer.render(scene, camera) : createFinish(renderer);
 lighting.setLight(state.sunset ? 'sunset' : 'day');
 const focusButton = document.getElementById('btn-focus');
 const angleButton = document.getElementById('btn-angle');
@@ -237,13 +240,21 @@ controls.update();
 
 // Build World
 const mats = createMaterials();
-const terrain = createTerrain(mats);
+// Terrain shares textures, but only landmark materials use baked shade.
+const terrain = createTerrain(createMaterials());
 scene.add(terrain);
+const draw = createSceneryDraw(terrain, renderView);
 
 await boot.checkpoint('MONUMENTS');
 const landmarks = createLandmarks(mats);
 await boot.checkpoint('BATCH');
 batchLandmarks(landmarks);
+{
+  const shade = atob(shadeData.slice(shadeData.indexOf(',') + 1));
+  const values = new Uint8Array(shade.length);
+  for (let i = 0; i < shade.length; i++) values[i] = shade.charCodeAt(i);
+  applyShade(landmarks.root, values);
+}
 scene.add(landmarks.root);
 
 const routePath = createRoutePath(getTerrainHeight, window.devicePixelRatio);
@@ -983,7 +994,7 @@ function animate() {
   const moving = moved || camAnim.active || state.eraCurrent !== state.eraTarget;
   if (moving) scheduleFrame();
   lighting.frame(camera, controls.target, moving);
-  draw(scene, camera, moving);
+  draw(scene, camera, moving, renderer.shadowMap.enabled && renderer.shadowMap.needsUpdate);
   updateProjectedPins();
   updateCompass();
   if (checkFrame) {

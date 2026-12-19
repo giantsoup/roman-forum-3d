@@ -11,6 +11,9 @@ import { addGroundDetails } from '../src/scene/grounds.js';
 import { addStreetDetails } from '../src/scene/streets.js';
 import { createLandmarks } from '../src/scene/landmarks.js';
 import { makeGabledRoof } from '../src/scene/orders.js';
+import { motionBudget } from '../src/scene/finish.js';
+import { applyShade } from '../src/scene/shade.js';
+import { createSceneryDraw } from '../src/scene/scenery.js';
 import { batchLandmarks } from '../src/scene/batch.js';
 import { createMaterials } from '../src/scene/materials.js';
 import { createPinVisibility } from '../src/scene/pinVisibility.js';
@@ -33,9 +36,66 @@ import { secondaryView, cameraPosition, streetViews } from '../src/data/views.js
   batchLandmarks({ root, ancientGroups: [], ruinOnlyGroups: [] });
   const { uv } = roof.children[0].geometry.attributes;
   for (let i = 0; i < shell; i += 3) {
-    const [a, b, c] = [0, 1, 2].map(k => new THREE.Vector2().fromBufferAttribute(uv, i + k));
+    const [a, b, c] = [0, 1, 2].map((k) => new THREE.Vector2().fromBufferAttribute(uv, i + k));
     assert(Math.abs(b.sub(a).cross(c.sub(a))) > 1e-8, 'Stretched gable texture');
   }
+}
+
+// A single hitch should not soften the image. Sustained slow motion gets a
+// smaller target and a later, smooth gesture restores the normal budget.
+{
+  const budget = motionBudget(475000);
+  assert.equal(budget(true, 1), 475000);
+  assert.equal(budget(true, 68), 475000);
+  assert.equal(budget(true, 85), 475000);
+  for (let i = 1; i <= 5; i++) budget(true, 85 + i * 33);
+  assert.equal(budget(true, 283), 323000);
+  assert.equal(budget(false, 300), 475000);
+  assert.equal(budget(true, 1000), 323000);
+  for (let i = 1; i <= 32; i++) budget(true, 1000 + i * 17);
+  budget(false, 1600);
+  assert.equal(budget(true, 2100), 475000);
+}
+
+// Cull off-screen scenery in the color pass only. Preserve the exact original
+// instance buffers for the spatial index, including when a draw fails.
+{
+  const root = new THREE.Group();
+  const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 100);
+  const batch = new THREE.InstancedMesh(
+    new THREE.SphereGeometry(1, 32, 24),
+    new THREE.MeshBasicMaterial(),
+    10
+  );
+  for (let i = 0; i < batch.count; i++) {
+    batch.setMatrixAt(i, new THREE.Matrix4().makeTranslation(0, 0, i === 7 ? -9 : 9));
+    batch.setColorAt(i, new THREE.Color(i === 7 ? 0xff0000 : 0xffffff));
+  }
+  root.add(batch);
+  const original = batch.instanceMatrix;
+  const tint = batch.instanceColor;
+  const results = [];
+  const draw = createSceneryDraw(root, () => {
+    const color = new THREE.Color();
+    batch.getColorAt(0, color);
+    results.push([batch.count, batch.instanceMatrix.array[14], color.getHex()]);
+  });
+  draw(root, camera, true, false);
+  draw(root, camera, false, true);
+  camera.rotation.y = Math.PI;
+  draw(root, camera, true, false);
+  assert.deepEqual(results, [
+    [1, -9, 0xff0000],
+    [10, 9, 0xffffff],
+    [9, 9, 0xffffff]
+  ]);
+  const fail = createSceneryDraw(root, () => {
+    throw new Error('draw interrupted');
+  });
+  assert.throws(() => fail(root, camera, true, false), /draw interrupted/);
+  assert.equal(batch.instanceMatrix, original);
+  assert.equal(batch.instanceColor, tint);
+  assert.equal(batch.count, 10);
 }
 
 // Use a curved test hill to catch routes interpolated only at the waypoints.
@@ -94,6 +154,17 @@ assert.equal(pickAt(0), null);
 const materials = createMaterials();
 const model = createLandmarks(materials);
 batchLandmarks(model);
+const shelter = readFileSync('src/scene/shade.bin');
+applyShade(model.root, shelter);
+assert(shelter.length < 750000, 'Check the baked shade budget');
+let shaded = 0;
+model.root.traverse(({ geometry, material }) => {
+  if (!material?.isMeshStandardMaterial) return;
+  const light = geometry.attributes.shelter;
+  assert(light.normalized && light.count === geometry.attributes.position.count);
+  if (light.array.some((value) => value > 0)) shaded++;
+});
+assert(shaded > 100, 'Expected populated shade data across the monuments');
 // From either chamber the centre of the apse must recede farther than
 // both shoulders. A transverse or offset half-cylinder fails this test.
 const temple = model.root.getObjectByName('Temple of Venus and Roma');
@@ -290,6 +361,7 @@ assert.deepEqual(readFileSync('dist/update.html'), readFileSync('public/update.h
   assert.deepEqual(requests, [], 'A saved launch must not try the network');
 }
 const bundle = html.toString();
+assert(bundle.includes(shelter.toString('base64')), 'Shade data must be available offline');
 assert(!bundle.includes('__GUIDE_VERSION__'));
 assert(!/<script[^>]+src=|<link[^>]+rel="stylesheet"/.test(bundle));
 // These opaque VP8 maps ship in the standalone document. Measure pixels

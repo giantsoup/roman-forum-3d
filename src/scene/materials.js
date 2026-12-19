@@ -60,9 +60,10 @@ export function createMaterials() {
     }),
     water: new THREE.MeshStandardMaterial({
       ...surface('marble'),
-      color: 0x4da6ac,
-      roughness: 0.18,
-      metalness: 0.15
+      name: 'Pool',
+      color: 0x429ba6,
+      roughness: 0.39,
+      metalness: 0.04
     }),
     bronze: new THREE.MeshStandardMaterial({
       color: 0x687762,
@@ -102,7 +103,7 @@ export function createMaterials() {
     // The aviaries have much paler, weathered tiles than the Curia.
     aviaryRoof: new THREE.MeshStandardMaterial({
       ...surface('tile', 0.27),
-      color: new THREE.Color(0.43, 0.98, 1.82),
+      color: new THREE.Color(0.47, 0.98, 1.63),
       roughness: 0.95,
       transparent: true
     }),

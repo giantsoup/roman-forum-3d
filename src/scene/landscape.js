@@ -57,9 +57,13 @@ export function addSurroundings(group, height) {
       mesh.receiveShadow = true;
     }
     if (items === blocks) mesh.material.map = windowMap;
+    if (items === stones && maps.rock) {
+      mesh.material.map = maps.rock;
+      mesh.material.color.setRGB(1.4, 1.65, 1.98);
+    }
     if (items === shrubs || items === woods) {
       mesh.material.map = maps.canopy ?? null;
-      mesh.material.color.multiplyScalar(2.05);
+      if (maps.canopy) mesh.material.color.multiplyScalar(2.05);
       if (items === woods) mesh.material.flatShading = false;
     }
     mesh.receiveShadow ||= shadows;

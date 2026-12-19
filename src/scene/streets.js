@@ -32,7 +32,7 @@ function along(line, index, offset = 0) {
   return [line[index][0] - Math.sin(angle) * offset, line[index][1] + Math.cos(angle) * offset, angle];
 }
 
-export function streetTexture(sizeX, sizeZ, centerX, centerZ) {
+export function streetTexture(sizeX, sizeZ, centerX, centerZ, treeBases = []) {
   const canvas = document.createElement('canvas');
   const density = 8;
   canvas.width = sizeX * density;
@@ -58,8 +58,18 @@ export function streetTexture(sizeX, sizeZ, centerX, centerZ) {
     ctx.fillStyle = color;
     ctx.fill();
   }
+  // Darken the soil under each crown once, beneath paths and paved streets.
+  for (const [x, z, radius] of treeBases) {
+    const shade = ctx.createRadialGradient(x, z, 0, x, z, radius);
+    shade.addColorStop(0, '#49371dbc');
+    shade.addColorStop(0.4, '#39382260');
+    shade.addColorStop(1, '#39382200');
+    ctx.fillStyle = shade;
+    ctx.fillRect(x - radius, z - radius, 2 * radius, 2 * radius);
+  }
+
   // Only show the signed approaches on the slope, without a terrace shortcut.
-  for (const path of [
+  const paths = [
     approach.slice(-3),
     palatinePath,
     clivusApproach,
@@ -133,8 +143,17 @@ export function streetTexture(sizeX, sizeZ, centerX, centerZ) {
       [-29, -5],
       [-31, -1]
     ]
-  ])
-    stroke(sample(path), 1.52, '#d9b385');
+  ].map(sample);
+  // Wear fades out into the turf. Paint each band across all paths so
+  // their junctions stay continuous, including at the garden forks.
+  for (const [width, tone] of [
+    [2.06, '#96794742'],
+    [1.76, '#ae885989'],
+    [1.48, '#c59f70da'],
+    [1.17, '#d9b989db']
+  ]) {
+    for (const path of paths) stroke(path, width, tone);
+  }
   // Blocks and excavations on the far side of the park.
   area('#aa967d99', [
     [-127, 0],

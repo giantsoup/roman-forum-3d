@@ -1,5 +1,30 @@
 import * as THREE from 'three';
 
+// Measure sustained motion only. Ignore idle gaps and one-off frame stalls.
+// A slow device can step down during a drag, then try full speed on a later
+// gesture. Never reallocate a larger target in the middle of a swipe.
+export function motionBudget(limit) {
+  let previous = 0,
+    slow = 0,
+    fast = 0,
+    reduced = false;
+  return (moving, now) => {
+    if (!moving) {
+      if (fast >= 30) reduced = false;
+      previous = slow = fast = 0;
+      return limit;
+    }
+    const elapsed = now - previous;
+    if (previous && elapsed < 150) {
+      slow = elapsed > 23 ? slow + 1 : Math.max(0, slow - 1);
+      fast = elapsed < 20 ? fast + 1 : 0;
+      if (slow >= 5) reduced = true;
+    }
+    previous = now;
+    return reduced ? Math.round(limit * 0.68) : limit;
+  };
+}
+
 // Single depth-aware pass. Accentuate creases and contact shadows only after
 // the camera settles, using the scene's own depth buffer rather than a second
 // traversal with replacement materials.
@@ -64,15 +89,21 @@ export function createFinish(renderer) {
       }
       void main(){
         vec3 c=texture2D(colorImage,vUv).rgb;
-        vec3 a=texture2D(colorImage,vUv+vec2(pixel.x,0.)).rgb;
-        vec3 b=texture2D(colorImage,vUv-vec2(pixel.x,0.)).rgb;
-        vec3 d=texture2D(colorImage,vUv+vec2(0.,pixel.y)).rgb;
-        vec3 e=texture2D(colorImage,vUv-vec2(0.,pixel.y)).rgb;
-        vec3 mean=(a+b+d+e)*.25;
-        float edge=smoothstep(.09,.44,length(mean-c));
-        c=mix(c,mean,edge*.36);
-        if(still) c*=contact();
-        c*=1.035-.23*dot(vUv-.5,vUv-.5);
+        if(still){
+          vec3 a=texture2D(colorImage,vUv+vec2(pixel.x,0.)).rgb;
+          vec3 b=texture2D(colorImage,vUv-vec2(pixel.x,0.)).rgb;
+          vec3 d=texture2D(colorImage,vUv+vec2(0.,pixel.y)).rgb;
+          vec3 e=texture2D(colorImage,vUv-vec2(0.,pixel.y)).rgb;
+          vec3 mean=(a+b+d+e)*.25;
+          float edge=smoothstep(.09,.44,length(mean-c));
+          // Recover fine relief on stone without sharpening silhouettes.
+          c=mix(c+clamp(c-mean,-.04,.04)*.26,mean,edge*.38);
+          c*=contact();
+        }
+        c*=1.05-.32*dot(vUv-.5,vUv-.5);
+        float luma = dot(c,vec3(.2126,.7152,.0722));
+        c = mix(vec3(luma),c,1.07);
+        c = max(c,vec3(0.));
         gl_FragColor=vec4(c,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -83,9 +114,10 @@ export function createFinish(renderer) {
   const size = new THREE.Vector2();
   // Limit fill cost while dragging on high-DPI touchscreens. The next
   // settled frame always restores full resolution and contact shadows.
-  const motionPixels = matchMedia('(pointer: coarse)').matches ? 475000 : 590000;
+  const budget = motionBudget(matchMedia('(pointer: coarse)').matches ? 475000 : 590000);
   return function draw(scene, camera, moving) {
     renderer.getDrawingBufferSize(size);
+    const motionPixels = budget(moving, performance.now());
     const scale = moving ? Math.min(1, Math.sqrt(motionPixels / (size.x * size.y))) : 1;
     const w = Math.max(1, Math.floor(size.x * scale)),
       h = Math.max(1, Math.floor(size.y * scale));

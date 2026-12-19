@@ -100,7 +100,9 @@ export function createTerrain(mats) {
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   geo.computeVertexNormals();
   const terrainMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: maps.field, roughness: 1 });
-  const plan = streetTexture(sizeX, sizeZ, offsetX, offsetZ);
+  const treeBases = [];
+  const trees = createMediterraneanTrees(treeBases);
+  const plan = streetTexture(sizeX, sizeZ, offsetX, offsetZ, treeBases);
   terrainMat.onBeforeCompile = (shader) => {
     shader.uniforms.streetMap = { value: plan };
     shader.uniforms.soilMap = { value: maps.soil };
@@ -112,19 +114,21 @@ export function createTerrain(mats) {
           '#include <map_fragment>',
           `
       vec2 uvGround=vMapUv*vec2(26.,20.);
-      vec3 field=texture2D(map,uvGround).rgb*vec3(.91,1.03,.94);
+      vec3 field=texture2D(map,uvGround).rgb*vec3(.85,.99,.84);
       vec3 earth=texture2D(soilMap,uvGround*1.52).rgb;
       vec3 cliff=texture2D(cliffMap,uvGround*.68).rgb;
       float breakup=(texture2D(map,uvGround*.35).g-.26)*.70;
       // Combine cool, shaded grass, warm worn turf and small bare patches.
-      float wear=smoothstep(.13,.40,texture2D(map,uvGround*.22).g+breakup*.23);
-      field*=mix(vec3(.47,.73,.72),vec3(1.27,1.04,.91),wear);
+      float wear=smoothstep(.13,.40,texture2D(map,uvGround*.22).g+breakup*.41);
+      field*=mix(vec3(.41,.64,.65),vec3(1.27,1.12,.97),wear);
       diffuseColor.rgb=mix(mix(field,earth,clamp(vColor.r+breakup,0.,1.)),cliff,vColor.g)*vColor.b;
       vec4 plan=texture2D(streetMap,vMapUv);
       float grain=texture2D(cliffMap,uvGround*2.8).r;
       // The green islands on the street plan share the nearby turf.
       float planted=smoothstep(.025,.08,plan.g-plan.r);
-      vec3 street=mix(plan.rgb*(.71+.77*grain),field,planted*.80);
+      float gravel = smoothstep(.12,.28,plan.r-plan.b);
+      vec3 grit = mix(vec3(.71+.77*grain), vec3(.52+.70*grain)+earth*.86,gravel);
+      vec3 street=mix(plan.rgb*grit,field,planted*.80);
       diffuseColor.rgb=mix(diffuseColor.rgb,street,plan.a);
     `
         )
@@ -261,7 +265,7 @@ export function createTerrain(mats) {
   group.add(circusGroup);
 
   // Instanced Mediterranean Stone Pines (Pinus pinea) & Italian Cypresses
-  group.add(createMediterraneanTrees());
+  group.add(trees);
   addSurroundings(group, getTerrainHeight);
 
   return group;
@@ -310,7 +314,22 @@ function createRoadRibbon(points, width, material, lift = 0.22) {
   return mesh;
 }
 
-export function createMediterraneanTrees() {
+// Break up the hard polygon outline only at the edges of nearby crowns.
+// Reuse the leaf scan for coverage. No extra geometry or texture reads.
+function canopy(shader) {
+  shader.fragmentShader = shader.fragmentShader.replace(
+    '#include <map_fragment>',
+    `
+    #include <map_fragment>
+    float facing = dot(normalize(vNormal), normalize(vViewPosition));
+    float fringe = (1. - smoothstep(12., 46., vViewPosition.z)) * (1. - smoothstep(.06, .57, facing));
+    if (sampledDiffuseColor.g < .29 * fringe) discard;
+    diffuseColor.rgb *= mix(vec3(.64,.77,.89),vec3(1.29,1.20,.98),saturate(vMapUv.y));
+  `
+  );
+}
+
+export function createMediterraneanTrees(treeBases) {
   const treeGroup = new THREE.Group();
   treeGroup.name = 'Trees';
 
@@ -539,15 +558,16 @@ export function createMediterraneanTrees() {
     roughness: 1
   });
   const pineCrownMat = new THREE.MeshStandardMaterial({
-    ...surface('canopy', 0, 2, 0.83),
-    color: 0x97ac8e,
+    ...surface('canopy', 0, 2, 0.98),
+    color: 0x9da78a,
     roughness: 1
   });
   const cypressMat = new THREE.MeshStandardMaterial({
     ...surface('canopy', 0, 1.1, 1.8),
-    color: 0x78967b,
+    color: 0x839474,
     roughness: 1
   });
+  pineCrownMat.onBeforeCompile = cypressMat.onBeforeCompile = canopy;
   const branches = [new THREE.CylinderGeometry(0.19, 0.34, 6.5, 8).translate(0, 1.82, 0)];
   const lobes = [];
   for (let i = 0; i < 10; i++) {
@@ -601,6 +621,7 @@ export function createMediterraneanTrees() {
       getTerrainHeight(x, z + 1.5)
     );
     const s = 0.63 + ((idx * 17) % 10) * 0.034;
+    treeBases?.push([x, z, 3.5 * s]);
     dummy.position.set(x, y - 0.15, z);
     dummy.scale.set(s, s, s);
     dummy.rotation.y = idx * 1.1;
@@ -634,7 +655,7 @@ export function createMediterraneanTrees() {
 
   const cypCrowns = new THREE.InstancedMesh(cypGeo, cypressMat, cypressCoords.length);
   const cypTrunks = new THREE.InstancedMesh(cypTrunkGeo, trunkMat, cypressCoords.length);
-  cypCrowns.castShadow = true;
+  cypCrowns.receiveShadow = cypCrowns.castShadow = true;
 
   cypressCoords.forEach(([x, z], idx) => {
     const y = Math.min(
@@ -645,6 +666,7 @@ export function createMediterraneanTrees() {
       getTerrainHeight(x, z + 1.5)
     );
     const s = 0.82 + ((idx * 13) % 8) * 0.05;
+    treeBases?.push([x, z, 1.15 * s]);
     dummy.position.set(x, y - 0.1, z);
     dummy.scale.set(s, s, s);
     dummy.rotation.y = idx * 0.7;

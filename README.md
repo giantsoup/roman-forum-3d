@@ -67,6 +67,10 @@ Run `npm ci` and `npm run dev` for local development. With the zip and unzip com
 
 Deploy the contents of `dist` together, including `guide.json` and `update.html`. The production service worker caches the full HTML only after verifying its SHA-256 checksum. Local files run without a service worker. Optional URL parameters are `lang=en|pl`, `stop=1…15`, `angle=2`, `era=now|blend|ancient` and `light=sunset`.
 
+### Updating monument shading
+
+After editing landmark geometry, transforms, or batching order, run `node scripts/bake-shade.mjs` before building. Commit the generated `src/scene/shade.bin` with the model changes. The baker measures how much light nearby masonry blocks at each vertex using separate modern and reconstructed scenes. It takes about two minutes on the development Mac. Normal builds and phones use the precomputed values. Geometry counts and embedding are checked by `npm test`, but moved vertices can change the lighting without changing those counts.
+
 ### Updating the narration
 
 The 32 mono HE-AAC (`.m4a`) files are included in the repository. Building or playing the guide needs no speech service. To re-record a language, use Python 3.12, macOS `afconvert` and FFmpeg. Keep the model files outside the repository.
